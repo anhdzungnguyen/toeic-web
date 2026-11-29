@@ -72,7 +72,7 @@ Nguyên tắc: GĐ1 dạy mức cơ bản của mỗi chủ đề, GĐ2–5 dạ
 
 **V. Chiến lược & luyện đề.** Phân bổ 75 phút Reading (P5 ~10′, P6 ~8′, P7 ~55′), sổ lỗi theo nhãn, mini test & full test, biểu đồ điểm.
 
-**Tính năng còn thiếu so với danh mục:** Dictation (nghe – gõ lại – so với transcript), lọc từ vựng theo chủ đề, full test 120 phút có câu hỏi thật, đồng bộ tiến độ giữa các máy.
+**Tính năng còn thiếu so với danh mục:** ~~Dictation~~ (đã có), lọc từ vựng theo chủ đề, full test 120 phút có câu hỏi thật, đồng bộ tiến độ giữa các máy.
 
 ---
 
@@ -87,7 +87,7 @@ Nguyên tắc: GĐ1 dạy mức cơ bản của mỗi chủ đề, GĐ2–5 dạ
 
 **III. Từ vựng:** (2026-11-29: thêm `data/stage3/vocab-bank-1.js` 320, `data/stage4/vocab-bank-1.js` 320, `data/stage5/vocab-bank-1.js` 319 từ – mỗi file 16 chủ đề, có phrasal verbs, collocation, thành ngữ kinh doanh; tổng 2.241/3.500) (2026-11-27: thêm `data/stage2/vocab-bank-1.js` 304 từ GĐ2 theo 16 chủ đề, có phrasal verbs) · GĐ2 lên ~1.200 · GĐ3–5 lên ~3.500 · phrasal verbs · paraphrase & đồng nghĩa
 
-**IV. Kỹ năng & chiến lược:** (2026-11-27: ĐÃ CÓ GĐ2 chặng 4 – s2-l18..l23 chiến lược Part 1, 2, 3–4, 5, 6, 7 + checkpoint `cp-s2-u4`; còn thiếu: dictation, shadowing, chiến lược nâng cao GĐ3–5) Part 1 chiến lược · Part 2 câu hỏi đuôi / đề nghị / trần thuật / trả lời gián tiếp · Part 3–4 hàm ý, biểu đồ, hội thoại 3 người · Part 6 chèn câu, đại từ trỏ ngược · Part 7 đoạn đôi/ba, NOT true, đồng nghĩa, phân bổ thời gian · dictation, shadowing
+**IV. Kỹ năng & chiến lược:** (2026-11-27: ĐÃ CÓ GĐ2 chặng 4 – s2-l18..l23 chiến lược Part 1, 2, 3–4, 5, 6, 7 + checkpoint `cp-s2-u4`; còn thiếu: dictation, shadowing, chiến lược nâng cao GĐ3–5) Part 1 chiến lược · Part 2 câu hỏi đuôi / đề nghị / trần thuật / trả lời gián tiếp · Part 3–4 hàm ý, biểu đồ, hội thoại 3 người · Part 6 chèn câu, đại từ trỏ ngược · Part 7 đoạn đôi/ba, NOT true, đồng nghĩa, phân bổ thời gian · ~~dictation~~ ĐÃ CÓ (2026-11-29, trang `#/dictation`), shadowing
 
 **V. Ngân hàng câu & đề:** (2026-11-27: ĐÃ CÓ `data/tests/mini2.js` 50 câu = gateTest GĐ2 → GĐ3 ≥ 500; ĐÃ CÓ ngân hàng Part `data/parts/bank-p12.js` (P1 12, P2 20), `bank-p34.js` (P3 10, P4 10), `bank-p67.js` (P6 10, P7 12), lvl 1–5 – mỗi Part đã ≥ 10 nhóm; lựa chọn vị trí [1]–[4] không bị xáo) mỗi Part ≥ 10 nhóm · kiểm tra chặng GĐ3–5 · ~~đề chuyển giai đoạn~~ ĐÃ XONG: mini3 (GĐ3→4, ≥ 700, `data/tests/mini3.js`), mini4 (GĐ4→5, ≥ 850, `data/tests/mini4.js`, đề khó nhất) · full1 đủ 200 câu · audio chất lượng cao nhiều giọng
 
@@ -195,6 +195,8 @@ Dàn ý gốc 12 bài (u1–u3):
 **Giai đoạn 5 (850 → 990):** u1 Bẫy, paraphrase & Part 5 mức 950 (`data/stage5/stage5.js`: s5-l1 Bẫy tinh vi & paraphrase, s5-l2 Paraphrase & đồng nghĩa Part 7 (~120 cặp), s5-l3 Part 5 mức 950 – chọn từ theo sắc thái; checkpoint `cp-s5-u1`) · u2 Chiến lược 900+ & ngày thi (`data/stage5/unit2-chien-luoc-900.js`: s5-l4 Listening 900+, s5-l5 Part 7 đoạn ba & suy luận chéo, s5-l6 Chiến lược ngày thi & luyện đề; checkpoint `cp-s5-u2`). GĐ5 là giai đoạn cuối (không có gateTest) – học xong luyện full test.
 
 **Giai đoạn 4:** u1 Ngữ pháp nâng cao: s4-l1 Bài 1 Đảo ngữ (`data/stage4/stage4.js`) · s4-l2 Bài 2 Cấu trúc nâng cao (`data/stage4/unit1-cau-truc-nang-cao.js`); checkpoint `cp-s4-u1` (bài 1–2). u2 Từ vựng – ngữ pháp Part 5 cấp cao: s4-l3 Bài 3 Cặp từ dễ nhầm · s4-l4 Bài 4 Trạng từ · s4-l5 Bài 5 Collocation · s4-l6 Bài 6 Giới từ đi kèm (checkpoint `cp-s4-u2`).
+
+**Nghe chép chính tả** (`#/dictation`, trong mục Luyện tập): 2 loại – câu ngắn (ví dụ từ vựng, câu hỏi Part 2, câu Part 1) và câu dài (lời thoại Part 3–4), lọc theo giai đoạn, không lấy câu trong đề thi; mỗi lượt 10 câu, nghe thường / chậm, Enter để kiểm tra. Chấm theo từ (dãy con chung dài nhất), bỏ qua hoa/thường và dấu câu, chấp nhận dạng viết tắt (I'm = I am, dont = do not), a.m./p.m., số có dấu phẩy. Thống kê lưu ở `D.dict` {n, ok, total}, hiện ở trang Luyện tập và Thống kê.
 
 **Bài thi tự lưu:** bài đang làm được lưu ở localStorage khóa `toeic990_exam` (đáp án, đoạn đã nghe, câu đang làm, mốc kết thúc từng phần). Tải lại / đóng trang rồi mở lại đề sẽ làm tiếp, đồng hồ vẫn tính tiếp theo giờ thật; nộp bài thì xóa. Bản lưu quá 6 tiếng bị bỏ qua.
 

@@ -26,7 +26,7 @@
   };
 
   /* ================= Điều hướng ================= */
-  const routes = { home, path, lesson, practice, grammar, review, vocab, flash, tests, exam: examIntro, run: examRun, result, stats, settings };
+  const routes = { home, path, lesson, practice, grammar, dictation, review, vocab, flash, tests, exam: examIntro, run: examRun, result, stats, settings };
   function go(h) { if (location.hash === h) router(); else location.hash = h; }
   function router() {
     T.speech.stop(); stopTimer();
@@ -40,7 +40,7 @@
     if (name !== 'run') window.scrollTo(0, 0);
   }
   function setNav(name) {
-    const m = { flash: 'vocab', review: 'practice', grammar: 'practice', exam: 'tests', run: 'tests', result: 'tests', lesson: 'path' };
+    const m = { flash: 'vocab', review: 'practice', grammar: 'practice', dictation: 'practice', exam: 'tests', run: 'tests', result: 'tests', lesson: 'path' };
     $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.r === (m[name] || name)));
   }
   function notFound() { app.innerHTML = '<p>Không tìm thấy nội dung. <a href="#/home">Về trang chủ</a></p>'; }
@@ -272,7 +272,7 @@
   const partPool = p => T.practice[p].concat(Object.values(T.lessons).flatMap(l => l.ex).filter(g => g.p === p));
   function practice(p, all) {
     if (!p) {
-      let h = `<h2>🎯 Luyện tập</h2><a class="card" href="#/grammar"><b>📐 Ngữ pháp theo chủ đề</b><div class="small muted">17 chủ đề cho mục tiêu 990 · xem tỉ lệ đúng từng chủ đề và luyện riêng phần yếu</div></a><h3>Luyện theo Part</h3><div class="parts">`;
+      let h = `<h2>🎯 Luyện tập</h2><div class="grid2"><a class="card" href="#/dictation"><b>🎧 Nghe chép chính tả</b><div class="small muted">Nghe từng câu rồi gõ lại · luyện tai cho Part 1–4${D.dict && D.dict.n ? ' · đã làm ' + D.dict.n + ' câu, đúng ' + pct(D.dict.ok, D.dict.total) + '% từ' : ''}</div></a><a class="card" href="#/grammar"><b>📐 Ngữ pháp theo chủ đề</b><div class="small muted">17 chủ đề cho mục tiêu 990 · xem tỉ lệ đúng từng chủ đề và luyện riêng phần yếu</div></a></div><h3>Luyện theo Part</h3><div class="parts">`;
       for (let k = 1; k <= 7; k++) {
         const f = T.FORMAT.parts[k], s = D.partStats[k];
         h += `<a class="card" href="#/practice/${k}"><b>Part ${k}</b> · ${f.name}<div class="small muted">${f.sec === 'L' ? '🎧 Nghe' : '📖 Đọc'} · ${partPool(k).length} nhóm câu · ${s ? 'Đúng ' + pct(s.c, s.n) + '%' : 'Chưa làm'}</div></a>`;
@@ -285,6 +285,94 @@
     app.innerHTML = `<a class="back" href="#/practice">← Luyện tập</a><h2>Part ${p}: ${f.name}</h2><div class="note">💡 ${f.tip}</div>
       ${gs.map(g => `<div class="card"><span class="pill">Mức ${g.lvl || 1}</span>${groupHTML(g, { mode: 'practice' })}</div>`).join('') || '<p class="muted">Chưa có câu luyện tập ở mức của bạn.</p>'}
       ${hidden ? `<a class="btn ghost" href="#/practice/${p}/all">Hiện thêm ${hidden} nhóm câu khó hơn</a>` : ''}`;
+  }
+
+  /* ================= Nghe chép chính tả (dictation) ================= */
+  // Nguồn câu: ví dụ từ vựng, câu hỏi Part 2, câu mô tả Part 1 (câu ngắn) · lời thoại Part 3/4 (câu dài).
+  // Không lấy câu trong đề thi / bài kiểm tra; lọc theo giai đoạn đang học.
+  const DK = { short: 'Câu ngắn (từ vựng, Part 1–2)', long: 'Câu dài (hội thoại & bài nói Part 3–4)' };
+  let DS = null;
+  function dictPool(kind) {
+    const out = [], seen = new Set(), st = Math.max(1, D.stage || 1);
+    const add = (t, r) => {
+      t = strip(t).replace(/\s+/g, ' ').trim(); const n = t.split(' ').length;
+      if (n < 4 || n > 26 || seen.has(t) || /___|\(\d\)/.test(t)) return;
+      seen.add(t); out.push({ t, r: r || 'N' });
+    };
+    const ok = g => !g.dyn && !g.inTest && (g.lvl || 1) <= st;
+    if (kind === 'short') {
+      Object.values(T.vocab).forEach(v => { if (v.ex && (v.stage || 1) <= st) add(v.ex); });
+      Object.values(T.groups).forEach(g => {
+        if (!ok(g)) return;
+        if (g.p === 2) g.qs.forEach(q => q.say && add(q.say, 'W'));
+        if (g.p === 1) g.qs.forEach(q => q.c.forEach(c => add(c)));
+      });
+    } else Object.values(T.groups).forEach(g => { if (ok(g) && g.script) g.script.forEach(x => add(x[1], x[0])); });
+    return out;
+  }
+  const CONTR = { "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are', "it's": 'it is', "that's": 'that is', "there's": 'there is', "he's": 'he is', "she's": 'she is', "what's": 'what is', "where's": 'where is', "who's": 'who is', "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "don't": 'do not', "doesn't": 'does not', "didn't": 'did not', "can't": 'cannot', "couldn't": 'could not', "won't": 'will not', "wouldn't": 'would not', "shouldn't": 'should not', "haven't": 'have not', "hasn't": 'has not', "hadn't": 'had not', "i'll": 'i will', "we'll": 'we will', "you'll": 'you will', "they'll": 'they will', "it'll": 'it will', "i've": 'i have', "we've": 'we have', "you've": 'you have', "they've": 'they have', "i'd": 'i would', "we'd": 'we would', "you'd": 'you would', "let's": 'let us' };
+  // Gõ trên điện thoại hay thiếu dấu nháy: dont, cant, im… (bỏ các từ có nghĩa riêng như its, ill, well, lets, were, hed)
+  ['dont', 'doesnt', 'didnt', 'cant', 'wont', 'isnt', 'arent', 'wasnt', 'werent', 'havent', 'hasnt', 'hadnt', 'couldnt', 'wouldnt', 'shouldnt', 'im', 'youre', 'theyre', 'thats', 'theres', 'whats', 'ive', 'youve', 'theyve', 'youll', 'theyll']
+    .forEach(w => { const k = Object.keys(CONTR).find(c => c.replace("'", '') === w); if (k) CONTR[w] = CONTR[k]; });
+  // a.m./p.m. → am/pm, 1,480 → 1480, rồi bỏ dấu câu
+  const dtoks = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/\b([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d),(\d)/g, '$1$2').replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean)
+    .flatMap(w => (CONTR[w] || w.replace(/^'+|'+$/g, '')).split(' ')).filter(Boolean);
+  // So khớp theo dãy con chung dài nhất: từ nào của câu gốc đã gõ đúng, từ nào thiếu, từ nào gõ thừa/sai
+  function dictDiff(ref, inp) {
+    const a = dtoks(ref), b = dtoks(inp), n = a.length, m = b.length;
+    const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const okA = new Array(n).fill(false), extra = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (a[i] === b[j]) { okA[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else { extra.push(b[j]); j++; } }
+    while (j < m) extra.push(b[j++]);
+    return { a, okA, extra, ok: okA.filter(Boolean).length, total: n };
+  }
+  function dictation(kind) {
+    if (!kind || !DK[kind]) {
+      const s = D.dict;
+      app.innerHTML = `<a class="back" href="#/practice">← Luyện tập</a><h2>🎧 Nghe chép chính tả</h2>
+        <p class="muted">Nghe một câu, gõ lại đúng từng từ, rồi bấm Kiểm tra. Đây là cách luyện tai hiệu quả nhất cho Part 1–4: bạn sẽ thấy rõ mình nghe sót những từ nào (âm cuối, từ nối, mạo từ…).</p>
+        ${s && s.n ? `<div class="pbar"><span>Đã làm</span><div class="bar"><i style="width:${pct(s.ok, s.total)}%"></i></div><span>${s.n} câu · ${pct(s.ok, s.total)}% từ đúng</span></div>` : ''}
+        <div class="grid2">${Object.entries(DK).map(([k, n]) => `<a class="card" href="#/dictation/${k}"><b>${k === 'short' ? '🟢' : '🔵'} ${n}</b><div class="small muted">${dictPool(k).length} câu ở mức của bạn · mỗi lượt 10 câu</div></a>`).join('')}</div>
+        <div class="note">💡 Mẹo: nghe hết câu một lần, sau đó nghe chậm và gõ theo từng cụm. Không cần viết hoa hay dấu câu; dạng viết tắt (I'm = I am, don't = do not) đều được chấm đúng. Số có thể gõ bằng chữ số như trong đáp án.</div>`;
+      return;
+    }
+    const pool = dictPool(kind);
+    if (!pool.length) { app.innerHTML = '<a class="back" href="#/dictation">← Chính tả</a><p class="muted">Chưa có câu ở mức của bạn.</p>'; return; }
+    DS = { kind, q: shuffle(pool).slice(0, 10), i: 0, ok: 0, total: 0 };
+    drawDict();
+  }
+  function drawDict() {
+    const s = DS;
+    if (s.i >= s.q.length) {
+      T.touch();
+      app.innerHTML = `<div class="card center flash"><h2>🎉 Xong lượt chính tả!</h2><p>${s.q.length} câu · đúng <b>${s.ok}/${s.total}</b> từ (${pct(s.ok, s.total)}%).</p><a class="btn primary" href="#/dictation/${s.kind}">↻ Lượt mới</a> <a class="btn" href="#/dictation">Chọn loại khác</a></div>`;
+      return;
+    }
+    const it = s.q[s.i];
+    app.innerHTML = `<a class="back" href="#/dictation">← Chính tả</a>
+      <div class="card dict"><div class="small muted">${DK[s.kind]} · Câu ${s.i + 1}/${s.q.length}</div>
+      <div class="audio"><button class="btn primary" data-act="dplay">▶ Nghe</button><button class="btn" data-act="dplay" data-slow="1">🐢 Nghe chậm</button></div>
+      <textarea id="dinp" class="search" rows="3" placeholder="Gõ lại câu bạn nghe được…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div id="dres"></div>
+      <div class="navrow"><button class="btn ghost" data-act="dshow">Xem đáp án</button><button class="btn primary" data-act="dcheck">Kiểm tra</button></div></div>`;
+    T.speech.speak([{ r: it.r, t: it.t }]);
+    const ta = $('#dinp'); ta.focus();
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ACT[s.done ? 'dnext' : 'dcheck'](); } });
+    s.done = false;
+  }
+  function dictCheck(reveal) {
+    const s = DS, it = s.q[s.i]; if (s.done) return;
+    const d = dictDiff(it.t, reveal ? '' : $('#dinp').value);
+    s.done = true; s.ok += d.ok; s.total += d.total;
+    const st = D.dict = D.dict || { n: 0, ok: 0, total: 0 }; st.n++; st.ok += d.ok; st.total += d.total; T.save();
+    const p = pct(d.ok, d.total);
+    $('#dres').innerHTML = `<div class="exp ${p >= 90 ? 'ok' : ''}"><b>${p === 100 ? '✅ Chính xác hoàn toàn!' : reveal ? '👀 Đáp án' : p >= 90 ? '👍 Gần đúng' : '❌ Còn thiếu / sai một số từ'}</b> · ${d.ok}/${d.total} từ
+      <div class="dk">${d.a.map((w, i) => `<span class="${d.okA[i] ? 'dk-ok' : 'dk-miss'}">${esc(w)}</span>`).join(' ')}</div>
+      ${d.extra.length ? `<div class="small">Từ gõ thừa / sai: ${d.extra.map(w => `<s>${esc(w)}</s>`).join(' ')}</div>` : ''}
+      <div class="small muted">Câu gốc: <i>${esc(it.t)}</i> <button class="icon" data-speak="${esc(it.t)}" aria-label="Nghe lại">🔊</button></div>
+      <div class="small muted">Xanh = nghe đúng · Đỏ gạch chân = nghe sót. Hãy nghe lại và đọc nhại theo (shadowing) câu này 2–3 lần.</div></div>`;
+    $$('.dict .navrow').forEach(n => { n.innerHTML = `<span></span><button class="btn primary" data-act="dnext">${s.i + 1 < s.q.length ? 'Câu tiếp →' : 'Xem kết quả'}</button>`; });
   }
   /* ================= Ngữ pháp theo chủ đề ================= */
   function topicGroups(tp) {
@@ -596,6 +684,7 @@
     h += `<section class="card"><h3>Tỉ lệ đúng theo Part</h3>${ps.map(([p, s]) => `<div class="pbar"><span>Part ${p}</span><div class="bar"><i style="width:${s ? pct(s.c, s.n) : 0}%"></i></div><span>${s ? pct(s.c, s.n) + '% (' + s.n + ' câu)' : 'Chưa làm'}</span></div>`).join('')}
       ${weakP ? `<p class="note">Part yếu nhất: <b>Part ${weakP[0]} – ${T.FORMAT.parts[weakP[0]].name}</b> (${pct(weakP[1].c, weakP[1].n)}%). <a href="#/practice/${weakP[0]}">Luyện ngay →</a></p>` : '<p class="small muted">Làm ít nhất 3 câu ở một Part để thấy Part yếu nhất.</p>'}</section>`;
     h += `<section class="card"><h3>Loại lỗi cần cải thiện</h3>${weakT.length ? '<ul>' + weakT.map(([k, s]) => { const tg = T.TAGS[k] || { n: k }, l = tg.l && T.lessons[tg.l]; return `<li><b>${tg.n}</b>: đúng ${pct(s.c, s.n)}% (${s.n} câu)${l ? ` – ôn <a href="#/lesson/${l.id}">${esc(l.title)}</a>` : ''}</li>`; }).join('') + '</ul>' : '<p class="small muted">Chưa đủ dữ liệu.</p>'}</section>`;
+    h += `<section class="card"><h3>🎧 Nghe chép chính tả</h3>${D.dict && D.dict.n ? `<div class="pbar"><span>Từ đúng</span><div class="bar"><i style="width:${pct(D.dict.ok, D.dict.total)}%"></i></div><span>${pct(D.dict.ok, D.dict.total)}% (${D.dict.n} câu)</span></div>` : '<p class="small muted">Chưa làm câu nào. <a href="#/dictation">Bắt đầu luyện →</a></p>'}</section>`;
     h += `<section class="card"><h3>Tiến bộ điểm ước lượng</h3>${sc.length ? lineChart(sc) : '<p class="small muted">Làm một bài thi thử để thấy biểu đồ.</p>'}</section>`;
     app.innerHTML = h;
   }
@@ -668,6 +757,10 @@
       const pq = $(`#palette .pq[data-uid="${CSS.escape(u)}"]`); if (pq) pq.classList.toggle('fl', !!D.flags[u]);
     },
     finish(b) { finishLesson(b.dataset.id); },
+    dplay(b) { if (DS) { const it = DS.q[DS.i]; T.speech.speak([{ r: it.r, t: it.t }], { rate: b && b.dataset.slow ? 0.7 : 1 }); } },
+    dcheck() { if (DS) dictCheck(false); },
+    dshow() { if (DS) dictCheck(true); },
+    dnext() { if (DS) { DS.i++; drawDict(); } },
     addword(b) { T.srs.add(b.dataset.id); T.save(); b.outerHTML = '<span class="pill">Đang ôn</span>'; },
     addtopic(b) { const ids = b.dataset.ids.split('|').filter(id => T.vocab[id]); ids.forEach(id => T.srs.add(id)); T.save(); T.toast('Đã thêm ' + ids.length + ' từ vào ôn tập'); const tp = $('#vt').value; vocab(); $('#vt').value = tp; $('#vt').dispatchEvent(new Event('change')); },
     prev() { if (EX.idx > 0 && !locked(EX.idx - 1)) { EX.idx--; renderExam(); } },

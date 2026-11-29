@@ -290,3 +290,10 @@ body.in-exam #nav{display:none}
 /* Part 1 khi luyện: mô tả tranh bằng chữ ẩn tới khi trả lời xong (hoặc bấm Hiện chữ) */
 .group:not(.answered):not(.showtext) .cap-hide{display:none}
 code{font-size:.85em;background:var(--bg2);padding:1px 5px;border-radius:5px}
+
+/* ============ Nghe chép chính tả ============ */
+.dict textarea{resize:vertical;min-height:84px;font-size:1.02rem;line-height:1.5}
+.dk{margin:8px 0;font-size:1.05rem;line-height:1.9}
+.dk-ok{color:var(--ok);font-weight:600}
+.dk-miss{color:var(--bad);font-weight:700;text-decoration:underline wavy;text-underline-offset:4px}
+.exp s{color:var(--muted)}
