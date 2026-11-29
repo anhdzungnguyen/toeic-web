@@ -342,14 +342,17 @@
       <select id="vt"><option value="">Mọi chủ đề</option>${Object.entries(T.VOCAB_TOPICS || {}).map(([k, n]) => { const c = all.filter(v => v.topic === k).length; return c ? `<option value="${k}">${esc(n)} (${c})</option>` : ''; }).join('')}</select>
       <div id="vacts"></div>
       <div id="wl" class="words"></div>`;
-    const draw = () => {
+    let lim = 80;
+    const draw = (keep) => {
+      if (keep !== true) lim = 80;
       const q = norm($('#q').value), f = $('#vf').value, tp = $('#vt').value;
       const list = all.filter(v => (!q || norm(v.w + ' ' + v.vi + ' ' + v.syn).includes(q)) && (!tp || v.topic === tp) && (!f || (f === 'learning' ? D.srs[v.id] : f === 'new' ? !D.srs[v.id] : String(v.stage) === f)));
       const fresh = list.filter(v => !D.srs[v.id]);
       $('#vacts').innerHTML = tp && fresh.length ? `<button class="btn sm" data-act="addtopic" data-ids="${esc(fresh.map(v => v.id).join('|'))}">+ Thêm ${fresh.length} từ chủ đề này vào ôn tập</button>` : '';
-      $('#wl').innerHTML = (list.slice(0, 80).map(v => wordCard(v.id)).join('') + (list.length > 80 ? `<p class="muted">… còn ${list.length - 80} từ, hãy gõ để lọc.</p>` : '')) || '<p class="muted">Không tìm thấy.</p>';
+      $('#wl').innerHTML = (list.slice(0, lim).map(v => wordCard(v.id)).join('') + (list.length > lim ? `<p class="muted" style="grid-column:1/-1">Đang hiện ${lim}/${list.length} từ. <button class="btn sm" id="vmore">Hiện thêm ${Math.min(80, list.length - lim)} từ</button></p>` : '')) || '<p class="muted">Không tìm thấy.</p>';
+      const m = $('#vmore'); if (m) m.addEventListener('click', () => { lim += 80; draw(true); });
     };
-    $('#q').addEventListener('input', draw); $('#vf').addEventListener('change', draw); $('#vt').addEventListener('change', draw); draw();
+    $('#q').addEventListener('input', () => draw()); $('#vf').addEventListener('change', () => draw()); $('#vt').addEventListener('change', () => draw()); draw();
   }
   function flash(mode, extra) {
     if (!mode) {

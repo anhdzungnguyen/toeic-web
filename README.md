@@ -25,7 +25,7 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 | `data/tests/full1*.js` | **Đề đầy đủ 200 câu** (2026-11-27): `full1-p12.js` P1 6 + P2 25 · `full1-p3.js` P3 13×3 · `full1-p4.js` P4 10×3 · `full1-p56.js` P5 30 + P6 4×4 · `full1-p7.js` P7 54 (10 đoạn đơn = 29 câu, 2 đoạn kép × 5, 3 đoạn ba × 5). Mỗi file gán `TOEIC.full1.pXX`; `full1.js` (nạp sau cùng) ghép lại. Id `full1-pN-xx`. |
 | `tools/` | `validate.js` (rà dữ liệu), `e2e.py` (kiểm thử trình duyệt). Không được `index.html` nạp |
 
-**Số liệu hiện có:** 59 bài học · 1.218 từ vựng · 1.301 câu hỏi · 12 bài kiểm tra chặng · đề mini1–mini4 · đề đầy đủ full1 200 câu · ngân hàng luyện mỗi Part ≥ 10 nhóm. **Đủ 4 bài thi chuyển giai đoạn:** mini1 (GĐ1→2, ≥ 300) · mini2 (GĐ2→3, ≥ 500) · mini3 (GĐ3→4, ≥ 700) · mini4 (GĐ4→5, ≥ 850).
+**Số liệu hiện có:** 64 bài học (GĐ1 23 · GĐ2 23 · GĐ3 6 · GĐ4 6 · GĐ5 6) · **2.241 từ vựng** (GĐ1 496 · GĐ2 570 · GĐ3 392 · GĐ4 392 · GĐ5 391) · 1.442 câu hỏi · 14 bài kiểm tra chặng · đề mini1–mini4 (đủ bài thi chuyển giai đoạn) · đề đầy đủ full1 200 câu · ngân hàng luyện mỗi Part ≥ 10 nhóm. **Cả 5 giai đoạn đã có bài.**
 
 **Mới (2026-11-27):** giao diện mới (font Be Vietnam Pro, icon SVG, hero gradient); thêm 10 bài ngữ pháp GĐ1 (chặng u2b, u2c); trang **Ngữ pháp theo chủ đề** `#/grammar` theo cây 17 chủ đề (xem mục 2b); deploy Vercel tại https://toeic-0-990.vercel.app (chạy `npx vercel deploy --prod` trong thư mục này).
 
@@ -85,7 +85,7 @@ Nguyên tắc: GĐ1 dạy mức cơ bản của mỗi chủ đề, GĐ2–5 dạ
 
 **II. ~~Từ vựng – ngữ pháp (Part 5 cấp cao)~~ ĐÃ XONG 2026-11-27:** GĐ4 chặng 2 (`data/stage4/unit2-tu-vung-p5-a.js`: s4-l3 Cặp từ dễ nhầm, s4-l4 Trạng từ hay gặp; `-b.js`: s4-l5 Collocation, s4-l6 ~150 cụm giới từ + checkpoint `cp-s4-u2`). Chủ đề 18 trong cây ngữ pháp; nhãn mới `cap-tu`, `trang-tu`, `collocation`.
 
-**III. Từ vựng:** (2026-11-27: thêm `data/stage2/vocab-bank-1.js` 304 từ GĐ2 theo 16 chủ đề, có phrasal verbs) · GĐ2 lên ~1.200 · GĐ3–5 lên ~3.500 · phrasal verbs · paraphrase & đồng nghĩa
+**III. Từ vựng:** (2026-11-29: thêm `data/stage3/vocab-bank-1.js` 320, `data/stage4/vocab-bank-1.js` 320, `data/stage5/vocab-bank-1.js` 319 từ – mỗi file 16 chủ đề, có phrasal verbs, collocation, thành ngữ kinh doanh; tổng 2.241/3.500) (2026-11-27: thêm `data/stage2/vocab-bank-1.js` 304 từ GĐ2 theo 16 chủ đề, có phrasal verbs) · GĐ2 lên ~1.200 · GĐ3–5 lên ~3.500 · phrasal verbs · paraphrase & đồng nghĩa
 
 **IV. Kỹ năng & chiến lược:** (2026-11-27: ĐÃ CÓ GĐ2 chặng 4 – s2-l18..l23 chiến lược Part 1, 2, 3–4, 5, 6, 7 + checkpoint `cp-s2-u4`; còn thiếu: dictation, shadowing, chiến lược nâng cao GĐ3–5) Part 1 chiến lược · Part 2 câu hỏi đuôi / đề nghị / trần thuật / trả lời gián tiếp · Part 3–4 hàm ý, biểu đồ, hội thoại 3 người · Part 6 chèn câu, đại từ trỏ ngược · Part 7 đoạn đôi/ba, NOT true, đồng nghĩa, phân bổ thời gian · dictation, shadowing
 
@@ -191,6 +191,8 @@ Dàn ý gốc 12 bài (u1–u3):
 **Giai đoạn 3:** u1 Ngữ pháp trung cấp: s3-l1 Bài 1 Câu điều kiện · s3-l2 Bài 2 Chọn thì theo ngữ cảnh Part 5–6 (`data/stage3/unit1-thi-tong-hop.js`, checkpoint `cp-s3-u1`) · s3-l3 Bài 3 Đảo ngữ điều kiện.
 
 **Giai đoạn 3 (tiếp):** u2 Ngữ pháp trung cấp 2: s3-l4 Bài 4 To V/V-ing nâng cao · s3-l5 Bài 5 Mạo từ & lượng từ nâng cao · s3-l6 Bài 6 Liên từ nâng cao (checkpoint `cp-s3-u2`).
+
+**Giai đoạn 5 (850 → 990):** u1 Bẫy, paraphrase & Part 5 mức 950 (`data/stage5/stage5.js`: s5-l1 Bẫy tinh vi & paraphrase, s5-l2 Paraphrase & đồng nghĩa Part 7 (~120 cặp), s5-l3 Part 5 mức 950 – chọn từ theo sắc thái; checkpoint `cp-s5-u1`) · u2 Chiến lược 900+ & ngày thi (`data/stage5/unit2-chien-luoc-900.js`: s5-l4 Listening 900+, s5-l5 Part 7 đoạn ba & suy luận chéo, s5-l6 Chiến lược ngày thi & luyện đề; checkpoint `cp-s5-u2`). GĐ5 là giai đoạn cuối (không có gateTest) – học xong luyện full test.
 
 **Giai đoạn 4:** u1 Ngữ pháp nâng cao: s4-l1 Bài 1 Đảo ngữ (`data/stage4/stage4.js`) · s4-l2 Bài 2 Cấu trúc nâng cao (`data/stage4/unit1-cau-truc-nang-cao.js`); checkpoint `cp-s4-u1` (bài 1–2). u2 Từ vựng – ngữ pháp Part 5 cấp cao: s4-l3 Bài 3 Cặp từ dễ nhầm · s4-l4 Bài 4 Trạng từ · s4-l5 Bài 5 Collocation · s4-l6 Bài 6 Giới từ đi kèm (checkpoint `cp-s4-u2`).
 
