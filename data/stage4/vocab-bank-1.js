@@ -331,7 +331,6 @@ TOEIC.addVocab(4, [
   "junction|n|/ˈdʒʌŋkʃn/|giao lộ, ngã ba|intersection|Turn left at the next junction.|Rẽ trái ở giao lộ tiếp theo.",
   "suspend|v|/səˈspend/|tạm ngừng|halt|Ferry service has been suspended due to high winds.|Dịch vụ phà đã tạm ngừng do gió lớn.",
   "resume|v|/rɪˈzjuːm/|tiếp tục lại|restart|Normal train service will resume at 6 a.m.|Dịch vụ tàu bình thường sẽ hoạt động lại lúc 6 giờ sáng.",
-  "roadwork|n|/ˈrəʊdwɜːk/|công trình sửa đường|road construction|Roadwork on Main Street will last until Friday.|Việc sửa đường trên phố Main sẽ kéo dài đến thứ Sáu.",
   "navigate|v|/ˈnævɪɡeɪt/|tìm đường, định hướng; điều hướng|find one's way|The app helps visitors navigate the subway system.|Ứng dụng giúp du khách tìm đường trong hệ thống tàu điện ngầm.",
   "wheelchair-accessible|adj|/ˈwiːltʃeər əkˌsesəbl/|xe lăn đi được|barrier-free|All new buses are wheelchair-accessible.|Tất cả xe buýt mới đều cho xe lăn lên được.",
   "roundabout|n|/ˈraʊndəbaʊt/|vòng xuyến|traffic circle|Take the second exit at the roundabout.|Đi theo lối ra thứ hai ở vòng xuyến.",

@@ -41,6 +41,10 @@ for (const t of Object.values(T.tests)) { const c = info(t); console.log(t.id.pa
 const key = q => (q.q || '') + '|' + (q.say || '') + '|' + q.c.join('/');
 const pl = new Set(T.tests.placement.groups.flatMap(g => g.qs.map(key)));
 T.tests.mini1.groups.forEach(g => g.qs.forEach(q => { if (pl.has(key(q)) && !/^\(\d\)$/.test(q.q)) errs.push('Trùng câu giữa placement và mini1: ' + q.uid); }));
+// Từ vựng chỉ khác gạch nối / khoảng trắng mà cùng loại từ (vd. road work / roadwork) → trùng
+{ const seen = {}; Object.values(T.vocab).forEach(v => { const k = v.w.toLowerCase().replace(/[-\s]/g, '') + '|' + v.pos; if (seen[k]) errs.push('Từ trùng (chỉ khác gạch nối/khoảng trắng): ' + seen[k] + ' ~ ' + v.w); else seen[k] = v.w; }); }
+// Câu Part 5 giống hệt nhau ở hai nơi
+{ const seen = {}; Object.values(T.qIndex).forEach(x => { const q = x.g.qs[x.i]; if (x.g.p !== 5 || x.g.dyn || !q.q) return; const k = q.q.toLowerCase().replace(/\s+/g, ' ').trim(); if (seen[k]) warnsOnly.push('Câu Part 5 lặp lại: ' + seen[k] + ' = ' + q.uid); else seen[k] = q.uid; }); }
 const ls = Object.values(T.lessons);
 console.log('Bài học:', ls.length, '· Từ vựng:', Object.keys(T.vocab).length, '· Nhóm câu:', Object.keys(T.groups).length, '· Câu hỏi:', Object.keys(T.qIndex).length);
 console.log('Phân bố đáp án:', JSON.stringify(Object.values(T.qIndex).reduce((m, x) => { const a = 'ABCD'[x.g.qs[x.i].a]; m[a] = (m[a] || 0) + 1; return m; }, {})));

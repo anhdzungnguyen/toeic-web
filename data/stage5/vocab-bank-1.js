@@ -253,7 +253,6 @@ TOEIC.addVocab(5, [
 
 TOEIC.addVocab(5, [
   "sick note|n|/ˈsɪk nəʊt/|giấy xác nhận nghỉ ốm|medical certificate|Absences of more than three days require a sick note.|Nghỉ quá ba ngày cần có giấy xác nhận nghỉ ốm.",
-  "co-payment|n|/ˌkəʊ ˈpeɪmənt/|khoản đồng chi trả|co-pay|Patients pay a small co-payment for each visit.|Bệnh nhân trả một khoản đồng chi trả nhỏ cho mỗi lần khám.",
   "out-of-network|adj|/ˌaʊt əv ˈnetwɜːk/|ngoài mạng lưới cơ sở y tế liên kết|non-participating|Out-of-network providers are only partly covered.|Cơ sở y tế ngoài mạng lưới chỉ được chi trả một phần.",
   "fit for work|phr|/fɪt fə wɜːk/|đủ sức khỏe để làm việc|healthy enough to work|A doctor must confirm that you are fit for work.|Bác sĩ phải xác nhận bạn đủ sức khỏe để làm việc.",
   "rider|n|/ˈraɪdə(r)/|điều khoản bổ sung (hợp đồng bảo hiểm)|endorsement|You can add a dental rider to your health policy.|Quý vị có thể thêm điều khoản bổ sung nha khoa vào hợp đồng bảo hiểm sức khỏe.",
