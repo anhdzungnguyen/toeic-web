@@ -25,7 +25,7 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 | `data/tests/full1*.js` | **Đề đầy đủ 200 câu** (2026-11-27): `full1-p12.js` P1 6 + P2 25 · `full1-p3.js` P3 13×3 · `full1-p4.js` P4 10×3 · `full1-p56.js` P5 30 + P6 4×4 · `full1-p7.js` P7 54 (10 đoạn đơn = 29 câu, 2 đoạn kép × 5, 3 đoạn ba × 5). Mỗi file gán `TOEIC.full1.pXX`; `full1.js` (nạp sau cùng) ghép lại. Id `full1-pN-xx`. |
 | `tools/` | `validate.js` (rà dữ liệu), `e2e.py` (kiểm thử trình duyệt). Không được `index.html` nạp |
 
-**Số liệu hiện có:** 64 bài học (cả 5 giai đoạn) · **3.536 từ vựng – đạt mục tiêu 3.500** (GĐ1 496 · GĐ2 715 · GĐ3 808 · GĐ4 808 · GĐ5 709) · 1.442 câu hỏi · 14 bài kiểm tra chặng · đề mini1–mini4 · đề đầy đủ full1 200 câu · ngân hàng luyện mỗi Part ≥ 10 nhóm · nghe chép chính tả.
+**Số liệu hiện có:** 64 bài học (cả 5 giai đoạn) · 3.536 từ vựng · 1.642 câu hỏi · 14 bài kiểm tra chặng · đề mini1–mini4 · **2 đề đầy đủ 200 câu (full1, full2)** · ngân hàng luyện mỗi Part ≥ 10 nhóm · nghe chép chính tả.
 
 **Mới (2026-11-27):** giao diện mới (font Be Vietnam Pro, icon SVG, hero gradient); thêm 10 bài ngữ pháp GĐ1 (chặng u2b, u2c); trang **Ngữ pháp theo chủ đề** `#/grammar` theo cây 17 chủ đề (xem mục 2b); deploy Vercel tại https://toeic-0-990.vercel.app (chạy `npx vercel deploy --prod` trong thư mục này).
 
@@ -35,7 +35,7 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 - GĐ2: chưa có bài chiến lược Part 1–4, Part 6, Part 7; chưa có đề `mini2` làm `gateTest` (≥ 500).
 - Giai đoạn 3–5 mới có 1 bài mẫu mỗi giai đoạn; GĐ2–5 chưa có bài thi chuyển giai đoạn (`gateTest: null`).
 - Ngân hàng luyện Part còn mỏng (Part 3, 4, 6 mỗi Part 1 nhóm).
-- Mới có 1 đề đầy đủ (full1). Nên có thêm full2, full3… (cùng cách chia file).
+- Có 2 đề đầy đủ (full1, full2). Thêm full3… theo cùng cách chia file: `data/tests/fullN-p12/p3/p4/p56/p7.js` gán `TOEIC.fullN.pXX`, `fullN.js` ghép lại, nạp sau cùng.
 
 ### ⚠️ Lưu ý khi sửa dữ liệu
 - Đổi nội dung câu hỏi hoặc thêm/bớt nhóm câu **trong một đề đã có người làm** sẽ làm lệch phần “xem lại” của các lần thi cũ (lịch sử lưu chỉ số lựa chọn). Muốn sửa nhiều thì tạo đề mới với id mới.
@@ -47,7 +47,7 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 2. Nội dung đầy đủ Giai đoạn 2 (dàn ý gợi ý: chiến lược Part 1–4, từ loại, thì hoàn thành, bị động, so sánh, liên từ, Part 6, đoạn đơn Part 7) + 2–3 bài kiểm tra chặng + đề `mini2` làm `gateTest` (≥ 500).
 3. Làm tương tự cho Giai đoạn 3, 4, 5 (gateTest ≥ 700, ≥ 850).
 4. Mở rộng `data/parts/` (mỗi Part tối thiểu 10 nhóm, trải đều lvl 1–5).
-5. ~~Viết `full1.js` đủ 200 câu~~ ĐÃ XONG. Tiếp: full2, full3 theo cùng cấu trúc file.
+5. ~~Viết full1, full2 đủ 200 câu~~ ĐÃ XONG (full2: 2026-11-29, khó hơn full1 một chút). Tiếp: full3 nếu cần.
 6. Trước khi soạn từ mới: `node tools/listwords.js .` để tránh trùng. Sau mỗi lần thêm dữ liệu, chạy:
    ```
    node tools/validate.js .          # trong thư mục toeic-web
