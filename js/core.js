@@ -114,17 +114,25 @@
     if (g.dyn) { if (!noSave) T.touch(); return; }
     if (g.p) { const ps = D.partStats[g.p] = D.partStats[g.p] || { c: 0, n: 0 }; ps.n++; if (ok) ps.c++; }
     const ts = D.tagStats[tag] = D.tagStats[tag] || { c: 0, n: 0 }; ts.n++; if (ok) ts.c++;
-    if (ok) delete D.wrong[uid];
+    // Câu thuộc đề thi / bài kiểm tra không vào Sổ lỗi sai (sổ lỗi hiện đáp án → học thuộc đề để qua giai đoạn)
+    if (ok || g.inTest) delete D.wrong[uid];
     else D.wrong[uid] = { tag, d: T.today(), n: ((D.wrong[uid] || {}).n || 0) + 1 };
     if (!noSave) T.touch();
   };
 
   /* ---------- Quy đổi điểm ƯỚC LƯỢNG (không phải bảng quy đổi của ETS) ---------- */
-  // Trừ phần đoán mò: chọn bừa đạt ~25% (Listening ~27% vì Part 2 chỉ có 3 lựa chọn) → quy về 0.
+  // Bảng tra theo % câu đúng, nội suy tuyến tính giữa các mốc. Các mốc lấy gần đúng theo những bảng quy đổi
+  // KHÔNG chính thức đang lưu hành (ETS không công bố bảng thật; mỗi đề quy đổi khác nhau một chút).
+  // Mức đoán mò (~25–30% đúng) cho điểm rất thấp; Listening được điểm cao hơn Reading ở cùng tỉ lệ đúng.
+  const SCALE = {
+    L: [[0, 5], [10, 5], [20, 25], [30, 70], [40, 145], [50, 225], [58, 285], [60, 300], [70, 360], [79, 415], [80, 420], [90, 470], [96, 495], [100, 495]],
+    R: [[0, 5], [10, 5], [20, 15], [30, 55], [40, 120], [50, 185], [58, 240], [60, 250], [70, 300], [79, 355], [80, 360], [90, 430], [97, 495], [100, 495]]
+  };
   T.scale = function (c, n, sec) {
     if (!n) return 5;
-    const g = sec === 'L' ? 0.27 : 0.25, p = Math.max(0, (c / n - g) / (1 - g));
-    const v = 5 + 490 * Math.pow(p, sec === 'L' ? 0.9 : 1.05);
+    const p = Math.max(0, Math.min(100, (c / n) * 100)), tb = SCALE[sec === 'L' ? 'L' : 'R'];
+    let v = tb[tb.length - 1][1];
+    for (let i = 1; i < tb.length; i++) if (p <= tb[i][0]) { const [x0, y0] = tb[i - 1], [x1, y1] = tb[i]; v = y0 + ((p - x0) / (x1 - x0)) * (y1 - y0); break; }
     return Math.max(5, Math.min(495, Math.round(v / 5) * 5));
   };
   T.stageFromScore = s => s < 300 ? 1 : s < 500 ? 2 : s < 700 ? 3 : s < 850 ? 4 : 5;

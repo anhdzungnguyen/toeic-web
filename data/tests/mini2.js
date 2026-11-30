@@ -13,7 +13,7 @@ TOEIC.addTest({
     { id: "mini2-g1", p: 1, scene: "Nhiều thùng các-tông được xếp chồng lên nhau trên sàn nhà kho. Không có người trong tranh.", svg: "boxes",
       c: ["Some boxes are being loaded onto a truck.", "A worker is carrying a box.", "Some boxes have been stacked on the floor.", "Some boxes have been left open on a shelf."], a: 2,
       e: "Không có người → loại câu có người làm (A worker…) và bẫy <b>is being + V3</b> (đang được chất lên xe – cần người thực hiện). Thùng nằm trên sàn, không ở trên kệ → <b>have been stacked on the floor</b>.", t: "mo-ta-tranh" },
-    { id: "mini2-g2", p: 1, scene: "Hai người phụ nữ ngồi đối diện nhau ở một bàn nhỏ trong quán cà phê; một người đang cầm và đọc tờ thực đơn.",
+    { id: "mini2-g2", svg: "cafe_two_women_menu", p: 1, scene: "Hai người phụ nữ ngồi đối diện nhau ở một bàn nhỏ trong quán cà phê; một người đang cầm và đọc tờ thực đơn.",
       c: ["The women are walking into a café.", "A server is clearing the table.", "They're standing at a counter.", "One of the women is reading a menu."], a: 3,
       e: "Hai người đang ngồi, một người <b>đang đọc thực đơn</b>. Họ không đi vào quán, không đứng ở quầy; trong tranh không có người phục vụ.", t: "mo-ta-tranh" },
 

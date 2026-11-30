@@ -5,55 +5,31 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 
 ---
 
-## 1. TRẠNG THÁI HIỆN TẠI (cập nhật 2026-11-27)
+## 1. TRẠNG THÁI HIỆN TẠI (cập nhật 2026-11-30)
 
-> ✅ **Web đã chạy được.** Đã kiểm thử bằng Chrome headless (`tools/e2e.py`): **42/42 mục đạt**, không có lỗi JavaScript.
-> Dữ liệu đã rà bằng `tools/validate.js`: không trùng id, không trùng từ, cấu trúc đáp án hợp lệ, số câu từng đề đúng dàn ý.
+**Địa chỉ:** web https://toeic-0-990.vercel.app · mã nguồn https://github.com/anhdzungnguyen/toeic-web (công khai). Deploy: `npx vercel deploy --prod` trong thư mục này (tài khoản Vercel của chủ dự án).
 
-### ✅ Đã xong và chạy được
-| Phần | Nội dung |
-|---|---|
-| `index.html`, `css/style.css` | Khung trang, giao diện, chế độ tối, responsive |
-| `js/core.js` | Lõi dữ liệu, lưu trữ, chấm điểm ước lượng, SRS. **Mới:** `T.mix` tự xáo thứ tự lựa chọn theo id câu (cố định giữa các lần mở) để đáp án đúng chia đều A/B/C/D; lời giải có “(A)…(D)” được đổi chữ theo. Muốn giữ nguyên thứ tự thì thêm `keepOrder: true` vào nhóm câu. |
-| `js/speech.js`, `js/scenes.js` | Giọng đọc; 7 hình SVG: `woman_desk`, `man_cup`, `boxes`, `handshake`, `ladder`, `presenter`, `table_chairs` |
-| `js/app.js` | **Đã viết xong**: kết quả thi, biểu đồ điểm, thống kê, cài đặt (tối/tốc độ đọc/xuất–nhập JSON/xóa tiến độ), toàn bộ hành động `data-act`, listener, cảnh báo rời trang khi đang thi |
-| `data/stage1/*` | Giai đoạn 1 đủ **22 bài** (12 bài gốc + 10 bài ngữ pháp mới) (mỗi bài: giải thích, 10–14 từ, ví dụ, 3–5 nhóm bài tập) + **3 bài kiểm tra chặng** × 8 câu |
-| `data/tests/placement.js` | Bài test xếp lớp **30 câu** (Nghe 13 · Đọc 17), đúng dàn ý |
-| `data/tests/mini1.js` | Thi thử mini **50 câu** (Nghe 25 · Đọc 25), đủ 7 Part, có câu kèm bảng, chuỗi tin nhắn, đoạn kép. Không trùng câu với bài xếp lớp. Là bài thi chuyển GĐ1 → GĐ2 (≥ 300) |
-| `data/stage2–5/*` | Khung 4 giai đoạn + 5 bài mẫu: s2-l1, s2-l2, s3-l1, s4-l1, s5-l1 |
-| `data/parts/part1–7.js` | Ngân hàng luyện Part: 3 + 4 + 1 + 1 + 6 + 1 + 2 nhóm câu, có `lvl` |
-| `data/tests/full1*.js` | **Đề đầy đủ 200 câu** (2026-11-27): `full1-p12.js` P1 6 + P2 25 · `full1-p3.js` P3 13×3 · `full1-p4.js` P4 10×3 · `full1-p56.js` P5 30 + P6 4×4 · `full1-p7.js` P7 54 (10 đoạn đơn = 29 câu, 2 đoạn kép × 5, 3 đoạn ba × 5). Mỗi file gán `TOEIC.full1.pXX`; `full1.js` (nạp sau cùng) ghép lại. Id `full1-pN-xx`. |
-| `tools/` | `validate.js` (rà dữ liệu), `e2e.py` (kiểm thử trình duyệt). Không được `index.html` nạp |
+**Số liệu:** 66 bài học (GĐ1 23 · GĐ2 25 · GĐ3 6 · GĐ4 6 · GĐ5 6) · **3.560 từ vựng** (đều có chủ đề) · **1.988 câu hỏi** · 14 bài kiểm tra chặng · bài xếp lớp · 4 đề mini (bài thi chuyển giai đoạn GĐ1→2→3→4→5, cần 300/500/700/850) · **2 đề đầy đủ 200 câu** (full1, full2) · ngân hàng luyện theo Part (Part 5 có hơn 600 nhóm câu nhờ 320 câu luyện ngữ pháp `data/drills/`) · nghe chép chính tả · 32 hình SVG cho Part 1 (mọi câu Part 1 đều có hình).
 
-**Số liệu hiện có:** 64 bài học (cả 5 giai đoạn) · 3.536 từ vựng · 1.642 câu hỏi · 14 bài kiểm tra chặng · đề mini1–mini4 · **2 đề đầy đủ 200 câu (full1, full2)** · ngân hàng luyện mỗi Part ≥ 10 nhóm · nghe chép chính tả.
+**Tính năng:** lộ trình 5 giai đoạn mở khóa dần (bài học cần đúng ≥ 60% bài tập) · flashcard SRS · từ vựng lọc theo giai đoạn/chủ đề · luyện theo Part (hiện từng đợt 30 nhóm) · ngữ pháp theo 19 chủ đề · sổ lỗi sai & đánh dấu · thi có đồng hồ, tự lưu bài đang làm theo từng đề · xáo lựa chọn mỗi lần thi · bài thi chuyển giai đoạn chưa đạt phải chờ 24 giờ · thống kê điểm yếu theo nhãn · biểu đồ điểm · xuất/nhập tiến độ (file nhập được kiểm tra kiểu từng trường) · nhắc sao lưu sau 14 ngày · chế độ tối · giao diện điện thoại.
 
-**Mới (2026-11-27):** giao diện mới (font Be Vietnam Pro, icon SVG, hero gradient); thêm 10 bài ngữ pháp GĐ1 (chặng u2b, u2c); trang **Ngữ pháp theo chủ đề** `#/grammar` theo cây 17 chủ đề (xem mục 2b); deploy Vercel tại https://toeic-0-990.vercel.app (chạy `npx vercel deploy --prod` trong thư mục này).
-
-### 🟡 Chưa đủ so với mục tiêu
-- Từ vựng GĐ1 ~480/500 (đủ 15 chủ đề × 16 từ trong `vocab-bank-1/2.js`); GĐ2 ~170/1.200.
-- Ngữ pháp: 16/17 chủ đề đã có bài; chủ đề 13 (điều kiện & đảo ngữ) và 16 (mạo từ) chưa có câu luyện gắn nhãn riêng.
-- GĐ2: chưa có bài chiến lược Part 1–4, Part 6, Part 7; chưa có đề `mini2` làm `gateTest` (≥ 500).
-- Giai đoạn 3–5 mới có 1 bài mẫu mỗi giai đoạn; GĐ2–5 chưa có bài thi chuyển giai đoạn (`gateTest: null`).
-- Ngân hàng luyện Part còn mỏng (Part 3, 4, 6 mỗi Part 1 nhóm).
-- Có 2 đề đầy đủ (full1, full2). Thêm full3… theo cùng cách chia file: `data/tests/fullN-p12/p3/p4/p56/p7.js` gán `TOEIC.fullN.pXX`, `fullN.js` ghép lại, nạp sau cùng.
+**Đã sửa theo 2 lần review (2026-11-27, 2026-11-30):** id cố định cho mọi câu; mô tả tranh Part 1 không hiện khi thi (mọi câu Part 1 có hình); đồng hồ theo mốc kết thúc; trang chủ đề ngữ pháp và Sổ lỗi sai không chứa câu của đề thi; thang điểm bảng tra theo % đúng (mốc gần với bảng quy đổi không chính thức: 58% → L 285 / R 240, 79% → L 415 / R 355); audio thi chỉ tính “đã nghe” khi thực sự phát, dừng khi chuyển câu, Part 1–2 đọc A/B/C/D theo thứ tự hiển thị; SRS chỉ chấm khi đến hạn; sao lưu JSON hỏng; làm lại bài xếp lớp không đổi giai đoạn; cache: js/css/data `immutable` (URL có `?v=`), index.html `no-cache`.
 
 ### ⚠️ Lưu ý khi sửa dữ liệu
-- Đổi nội dung câu hỏi hoặc thêm/bớt nhóm câu **trong một đề đã có người làm** sẽ làm lệch phần “xem lại” của các lần thi cũ (lịch sử lưu chỉ số lựa chọn). Muốn sửa nhiều thì tạo đề mới với id mới.
+- **Mỗi lần deploy phải tăng `?v=`** ở mọi thẻ script/link trong `index.html` (file js/css/data được cache 1 năm theo URL).
+- Đổi nội dung câu hỏi hoặc thêm/bớt nhóm câu **trong một đề đã có người làm** sẽ làm lệch phần “xem lại” của các lần thi cũ. Muốn sửa nhiều thì tạo đề mới với id mới.
+- Chạy `node tools/validate.js .` sau mỗi lần sửa dữ liệu; phải ra “Không có lỗi.”
 
 ---
 
-## 2. BƯỚC TIẾP THEO (theo thứ tự)
-1. Bổ sung từ vựng Giai đoạn 1 lên ~500 từ: tạo `data/stage1/vocab-bank.js` gọi `TOEIC.addVocab(1, [...])` (chia nhiều file nếu dài), thêm thẻ script vào `index.html` trước `js/app.js`. Không trùng với từ đã có (validate.js sẽ báo).
-2. Nội dung đầy đủ Giai đoạn 2 (dàn ý gợi ý: chiến lược Part 1–4, từ loại, thì hoàn thành, bị động, so sánh, liên từ, Part 6, đoạn đơn Part 7) + 2–3 bài kiểm tra chặng + đề `mini2` làm `gateTest` (≥ 500).
-3. Làm tương tự cho Giai đoạn 3, 4, 5 (gateTest ≥ 700, ≥ 850).
-4. Mở rộng `data/parts/` (mỗi Part tối thiểu 10 nhóm, trải đều lvl 1–5).
-5. ~~Viết full1, full2 đủ 200 câu~~ ĐÃ XONG (full2: 2026-11-29, khó hơn full1 một chút). Tiếp: full3 nếu cần.
-6. Trước khi soạn từ mới: `node tools/listwords.js .` để tránh trùng. Sau mỗi lần thêm dữ liệu, chạy:
-   ```
-   node tools/validate.js .          # trong thư mục toeic-web
-   python3 tools/e2e.py . shots      # cần Python Playwright + Chrome
-   ```
-   và tự rà để chắc không câu nào có 2 đáp án đúng.
+## 2. HẠN CHẾ CÒN LẠI & VIỆC CÓ THỂ LÀM TIẾP
+1. **Audio:** đang dùng giọng đọc của trình duyệt (phụ thuộc máy, ít giọng Anh/Úc/Canada, Part 3–4 không đọc câu hỏi). Nên tạo sẵn mp3 nhiều giọng bằng TTS chất lượng cao cho từng nhóm câu.
+2. **Lưu tiến độ:** chỉ ở localStorage của từng trình duyệt; đã xin `navigator.storage.persist()` và nhắc xuất file sau 14 ngày. Đồng bộ thật cần đăng nhập + server (Supabase/Firebase).
+3. **Hình Part 1:** là hình vẽ nét đơn giản (js/scenes.js), chưa phải ảnh thật.
+4. **Nội dung:** GĐ3–5 mỗi giai đoạn 6 bài (GĐ1–2 có 23–25 bài); ngoài đề thi, Part 3 mới có 22 nhóm và Part 4 có 15 nhóm luyện (Part 5 có 625); mới có 2 đề full. Có thể thêm: đề full3+, bài GĐ3–5, chế độ luyện họ từ (word family) cho Part 5, công cụ luyện tốc độ Part 5/7, chế độ shadowing.
+5. **Tải trang:** toàn bộ dữ liệu (~2,5 MB, gồm cả 2 đề full) nạp ngay từ đầu; có thể tách để chỉ tải đề khi mở.
+6. **Kiểm thử:** `tools/e2e.py` (Python Playwright) chưa chạy lại sau các thay đổi lớn; các lần kiểm tra gần đây làm bằng validate.js + thử tay trên Chrome (cả cỡ điện thoại giả lập).
+7. Câu hỏi do AI soạn và đã được rà; vẫn nên có người giỏi tiếng Anh làm thử các đề để bắt lỗi sót.
 
 ---
 
@@ -106,7 +82,9 @@ js/scenes.js          hình SVG Part 1
 js/app.js             giao diện & điều hướng (nạp CUỐI CÙNG)
 data/format.js        cấu trúc đề, nhãn lỗi
 data/stage1..5/       giai đoạn, bài học, kiểm tra chặng
-data/parts/partN.js   ngân hàng luyện theo Part
+data/parts/*.js       ngân hàng luyện theo Part (part1–7, bank-p12/p34/p67)
+data/drills/*.js      câu luyện ngữ pháp theo nhãn (Part 5)
+data/vocab-topics.js  gắn chủ đề cho từ vựng trong bài học (nạp sau mọi file từ vựng)
 data/tests/*.js       xếp lớp, thi thử mini, thi thử đầy đủ
 tools/                kiểm tra dữ liệu & kiểm thử (không nạp vào trang)
 ```
@@ -238,8 +216,8 @@ Dàn ý gốc 12 bài (u1–u3):
 - Mọi đường dẫn đều tương đối, nên mở `index.html` trực tiếp trên máy cũng chạy được.
 
 ## 7. LƯU Ý
-- Điểm hiển thị chỉ là **ước lượng** theo tỉ lệ đúng, không phải bảng quy đổi của ETS.
+- Điểm hiển thị chỉ là **ước lượng** (bảng tra theo % đúng trong `js/core.js`), không phải bảng quy đổi của ETS.
 - Số giọng đọc phụ thuộc trình duyệt. Chrome, Edge và Safari thường có nhiều giọng tiếng Anh.
 - Toàn bộ câu hỏi là tự soạn, không chép đề thi thật của ETS.
 
-Khi muốn làm tiếp: gửi lại file .zip này và nhắn “làm tiếp theo README”.
+Khi muốn làm tiếp: mở thư mục dự án (hoặc clone repo GitHub) và nhắn “làm tiếp theo README” – đọc mục 1–2 và 2c trước.

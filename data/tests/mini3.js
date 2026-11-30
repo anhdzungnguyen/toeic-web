@@ -14,7 +14,7 @@ TOEIC.addTest({
     { id: "mini3-g1", p: 1, scene: "Một chiếc bàn tròn có lọ hoa đặt ở giữa, hai bên bàn là hai chiếc ghế. Không có người trong tranh.", svg: "table_chairs",
       c: ["Some chairs are being stacked against a wall.", "Some people are seated around a table.", "Chairs have been positioned on both sides of a table.", "Flowers are being arranged in a vase."], a: 2,
       e: "Không có người → loại câu có người ngồi và bẫy <b>is/are being + V3</b> (đang được xếp, đang được cắm – cần người làm). Trạng thái hiện có: <b>ghế đã được đặt ở hai bên bàn</b> (have been positioned).", t: "mo-ta-tranh" },
-    { id: "mini3-g2", p: 1, scene: "Ở công trường, hai công nhân đội mũ bảo hộ đang cùng khiêng một tấm ván gỗ dài; phía sau có một chiếc xe cẩu đang đỗ yên.",
+    { id: "mini3-g2", svg: "workers_board_crane", p: 1, scene: "Ở công trường, hai công nhân đội mũ bảo hộ đang cùng khiêng một tấm ván gỗ dài; phía sau có một chiếc xe cẩu đang đỗ yên.",
       c: ["They're putting on their helmets.", "A crane is lifting some materials.", "Some boards are being cut with a saw.", "They're carrying a board between them."], a: 3,
       e: "Hai người <b>cùng khiêng một tấm ván</b> (carry … between them). Bẫy: họ đã <i>đội</i> mũ (wearing) chứ không <i>đang đội vào</i> (putting on); xe cẩu đang đỗ, không nâng gì; không ai cưa ván.", t: "mo-ta-tranh" },
 

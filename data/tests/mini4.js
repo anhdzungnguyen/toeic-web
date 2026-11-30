@@ -11,10 +11,10 @@ TOEIC.addTest({
     { id: "mini4-g0", p: 1, scene: "Một người phụ nữ ngồi ở bàn làm việc, tay đặt trên bàn phím, nhìn vào màn hình máy tính; ở đầu bàn bên phải có một chồng giấy.", svg: "woman_desk",
       c: ["She's adjusting the position of a monitor.", "Some papers are being stacked on a desk.", "A pile of papers has been placed at one end of the desk.", "She's filing some documents in a drawer."], a: 2,
       e: "Chồng giấy <b>đã được đặt sẵn</b> ở đầu bàn → trạng thái: <b>has been placed</b>. Bẫy mạnh nhất là “Some papers <b>are being stacked</b>” – is being + V3 đòi hỏi có người <b>đang</b> xếp giấy, nhưng tay người phụ nữ đặt trên bàn phím. Cô ấy cũng không chỉnh màn hình hay cất giấy vào ngăn kéo.", t: "mo-ta-tranh" },
-    { id: "mini4-g1", p: 1, scene: "Trong nhà kho, một người đàn ông đứng trên thang, vươn tay lên thay bóng đèn ở trần; bên dưới là các kệ đã chất đầy thùng hàng.",
+    { id: "mini4-g1", svg: "warehouse_ladder_light", p: 1, scene: "Trong nhà kho, một người đàn ông đứng trên thang, vươn tay lên thay bóng đèn ở trần; bên dưới là các kệ đã chất đầy thùng hàng.",
       c: ["A man is reaching toward a light fixture.", "Some shelves are being emptied.", "A man is setting up a ladder.", "Some boxes are being stacked on the shelves."], a: 0,
       e: "Người đàn ông <b>đang vươn tay về phía đèn</b> → reaching toward a light fixture. Bẫy tinh vi: “setting up a ladder” là động tác <b>dựng thang</b> – thang đã dựng xong và anh ấy đang đứng trên đó. Kệ đã đầy sẵn, không ai đang dỡ hay xếp thùng (bẫy is being + V3).", t: "mo-ta-tranh" },
-    { id: "mini4-g2", p: 1, scene: "Khu bàn ngoài trời của một nhà hàng sau giờ đóng cửa: các ô dù đã được gập lại, ghế được úp ngược lên mặt bàn. Không có người.",
+    { id: "mini4-g2", svg: "patio_umbrellas_folded", p: 1, scene: "Khu bàn ngoài trời của một nhà hàng sau giờ đóng cửa: các ô dù đã được gập lại, ghế được úp ngược lên mặt bàn. Không có người.",
       c: ["Some umbrellas are being opened.", "Chairs have been turned upside down on the tables.", "Diners are seated on a patio.", "A server is folding up some umbrellas."], a: 1,
       e: "Không có người → loại mọi câu có người (Diners…, A server…) và bẫy <b>are being opened</b>. Ghế <b>đã được úp ngược</b> lên bàn → <b>have been turned upside down</b>. “A server is folding up some umbrellas” dùng đúng từ “umbrellas”, nhưng dù đã gập xong và không có người phục vụ.", t: "mo-ta-tranh" },
 

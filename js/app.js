@@ -37,6 +37,7 @@
     (routes[name] || home).apply(null, parts.slice(1));
     setNav(name);
     document.body.classList.toggle('in-exam', name === 'run' && !!EX);
+    if (EX && name !== 'run' && name !== 'exam') T.toast('⏱ Bài thi “' + EX.test.title + '” vẫn đang tính giờ. Vào Thi thử để làm tiếp.');
     if (name !== 'run') window.scrollTo(0, 0);
   }
   function setNav(name) {
@@ -86,7 +87,7 @@
     else if (ns.type === 'cp') next = `<p class="muted">Bạn đã học xong một chặng</p><h3>${esc(ns.test.title)}</h3><p class="small">Đạt từ 80% để chắc kiến thức trước khi đi tiếp.</p><a class="btn primary" href="#/exam/${ns.test.id}">📝 Làm bài kiểm tra</a>${ns.then ? ` <a class="btn ghost" href="#/lesson/${ns.then.id}">Học tiếp bài sau</a>` : ''}`;
     else if (ns.type === 'gate') next = `<p class="muted">Đã học hết bài của giai đoạn này</p><h3>Bài thi chuyển giai đoạn</h3><p class="small">Cần đạt từ <b>${ns.stage.target}</b> điểm ước lượng ở “${esc(ns.test.title)}”.</p><a class="btn primary" href="#/exam/${ns.test.id}">📝 Thi ngay</a>`;
     else next = `<p>Nội dung tiếp theo của giai đoạn này đang được soạn. Trong lúc chờ, hãy ôn từ vựng và luyện theo Part.</p><a class="btn" href="#/practice">🎯 Luyện tập</a>`;
-    app.innerHTML = `${T.corrupt ? '<p class="note bad">⚠️ Dữ liệu tiến độ cũ trên trình duyệt này bị hỏng nên không đọc được. Bản gốc đã được sao lưu ở khóa <code>toeic990_v1_corrupt</code> trong bộ nhớ trình duyệt; web bắt đầu lại với tiến độ trống.</p>' : !T.storageOK ? '<p class="note bad">⚠️ Trình duyệt đang chặn lưu trữ, tiến độ có thể mất khi đóng trang. Vào ⚙️ Cài đặt để xuất dữ liệu.</p>' : ''}
+    app.innerHTML = `${T.corrupt ? '<p class="note bad">⚠️ Dữ liệu tiến độ cũ trên trình duyệt này bị hỏng nên không đọc được. Bản gốc đã được sao lưu ở khóa <code>toeic990_v1_corrupt</code> trong bộ nhớ trình duyệt; web bắt đầu lại với tiến độ trống.</p>' : !T.storageOK ? '<p class="note bad">⚠️ Trình duyệt đang chặn lưu trữ, tiến độ có thể mất khi đóng trang. Vào ⚙️ Cài đặt để xuất dữ liệu.</p>' : backupDue() ? `<p class="note">💾 Tiến độ chỉ lưu trên trình duyệt này${/iPhone|iPad|Macintosh/.test(navigator.userAgent) && !T.persisted ? ' (Safari có thể xóa nếu bạn không mở web khoảng 7 ngày)' : ''}. ${D.lastExport ? 'Lần sao lưu gần nhất: ' + esc(D.lastExport) + '.' : 'Bạn chưa sao lưu lần nào.'} <a href="#/settings">Xuất file sao lưu →</a></p>` : ''}
       <section class="card hero"><div class="eyebrow">Giai đoạn ${s.id}/5 · mục tiêu ${s.target || 990} điểm</div><h2>${esc(s.name)} <span class="pill">${s.range[0]} → ${s.range[1]}</span></h2>${next}</section>
       <div class="grid3">
         <a class="card stat" href="#/flash"><div class="big">${due}</div><div class="small">từ cần ôn hôm nay</div></a>
@@ -144,7 +145,7 @@
     h += `<section id="sec4" class="card"><h3>4. Bài tập</h3><div id="ex">${l.ex.map(g => groupHTML(g, { mode: 'practice' })).join('')}</div></section>`;
     h += `<section id="sec5" class="card"><h3>5. Ôn lại từ các bài trước</h3>${rv ? groupHTML(rv, { mode: 'practice' }) : '<p class="muted">Chưa có từ cũ để ôn – đây là những bài đầu tiên.</p>'}</section>`;
     h += preview ? '<a class="btn" href="#/path">← Quay lại lộ trình</a>'
-      : `<div class="finish"><button class="btn primary" data-act="finish" data-id="${l.id}">✔ Hoàn thành bài học</button><p class="small muted">Làm hết phần Bài tập để hoàn thành.</p></div>`;
+      : `<div class="finish"><button class="btn primary" data-act="finish" data-id="${l.id}">✔ Hoàn thành bài học</button><p class="small muted">Làm hết phần Bài tập và đúng từ 60% trở lên để hoàn thành.</p></div>`;
     app.innerHTML = h;
   }
   function ipaTable(list) {
@@ -174,11 +175,21 @@
       return { q: `“${esc(v.vi)}” là từ nào?`, c: opts.map(o => esc(o.w)), a: opts.indexOf(v), vid: v.id, t: 'tu-vung',
         e: `<b>${esc(v.w)}</b> ${esc(v.ipa)} (${esc(POS[v.pos] || v.pos)}) – ${esc(v.vi)}. Ví dụ: <i>${esc(v.ex)}</i>` };
     });
+    Object.keys(T.groups).forEach(k => { if (k.startsWith('rv-')) { T.groups[k].qs.forEach(q => { T.qIndex[q.uid] = undefined; }); T.groups[k] = undefined; } });
+    Object.keys(T.groups).forEach(k => { if (!T.groups[k]) Reflect.deleteProperty(T.groups, k); });
+    Object.keys(T.qIndex).forEach(k => { if (!T.qIndex[k]) Reflect.deleteProperty(T.qIndex, k); });
     return T.reg({ p: 0, dyn: true, qs }, 'rv-' + l.id + '-' + Date.now());
   }
   function finishLesson(id) {
     const l = T.lessons[id], left = $$('#ex .q').filter(q => !q.dataset.done).length;
     if (left) { T.toast(`Còn ${left} câu bài tập chưa làm.`); $('#sec4').scrollIntoView({ behavior: 'smooth' }); return; }
+    // Phải đúng tối thiểu 60% bài tập mới tính hoàn thành (tránh bấm bừa để mở khóa bài sau)
+    const qs = $$('#ex .q'), okN = qs.filter(q => q.dataset.ok === '1').length, need = Math.ceil(qs.length * 0.6);
+    if (okN < need) {
+      ask(`Bạn làm đúng <b>${okN}/${qs.length}</b> câu bài tập. Cần đúng ít nhất <b>${need}</b> câu (60%) để hoàn thành bài. Đọc lại phần giải thích rồi làm lại nhé.`, 'Làm lại bài tập', 'Để sau')
+        .then(y => { if (y) { lesson(id); setTimeout(() => { const e = $('#sec4'); if (e) e.scrollIntoView(); }, 50); } });
+      return;
+    }
     const first = !D.done[id];
     D.done[id] = T.today(); l.vocabIds.forEach(w => T.srs.add(w)); T.touch();
     T.toast(first ? '🎉 Hoàn thành bài học! Từ mới đã vào lịch ôn tập.' : 'Đã cập nhật.');
@@ -186,11 +197,12 @@
   }
 
   /* ================= Hiển thị câu hỏi (dùng chung) ================= */
-  function audioItems(g) {
+  // perm: thứ tự hiển thị lựa chọn trong lần thi này (uid → mảng chỉ số gốc). Part 1–2 đọc A/B/C/D theo đúng thứ tự hiển thị.
+  function audioItems(g, perm) {
     if (g.script) return g.script.map(x => ({ r: x[0], t: x[1] }));
-    const q = g.qs[0];
-    if (g.p === 1) return q.c.map((c, i) => ({ r: 'N', t: L[i] + '. ' + strip(c) }));
-    if (g.p === 2) return [{ r: 'W', t: q.say }].concat(q.c.map((c, i) => ({ r: 'M', t: L[i] + '. ' + strip(c) })));
+    const q = g.qs[0], ord = (perm && q && perm[q.uid]) || (q ? q.c.map((_, j) => j) : []);
+    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]) }));
+    if (g.p === 2) return [{ r: 'W', t: q.say }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]) })));
     if (q && q.say) return [{ r: 'W', t: q.say }];
     return null;
   }
@@ -221,11 +233,14 @@
       const n = o.num != null ? (o.num + i) + '. ' : '';
       const qt = q.q || (g.p === 1 ? 'Chọn câu mô tả đúng nhất bức tranh.' : g.p === 2 ? 'Chọn câu đáp lại phù hợp nhất.' : '');
       h += `<div class="q ${mode === 'review' ? 'revealed' : ''}" data-uid="${esc(q.uid)}"><div class="qt"><span>${n}${qt}</span>${g.dyn ? '' : `<button class="flag ${D.flags[q.uid] ? 'on' : ''}" data-act="flag" data-uid="${esc(q.uid)}" title="Đánh dấu câu khó">★</button>`}</div><div class="chs">`;
-      q.c.forEach((c, j) => {
+      // Khi thi: hiển thị theo thứ tự xáo riêng của lần thi (o.perm); data-i luôn là chỉ số gốc nên chấm & xem lại không đổi
+      const ord = (o.perm && o.perm[q.uid]) || q.c.map((_, j) => j);
+      ord.forEach((j, k) => {
+        const c = q.c[j];
         let cls = 'ch';
         if (mode === 'exam' && chosen === j) cls += ' sel';
         if (mode === 'review') { if (j === q.a) cls += ' ok'; else if (chosen === j) cls += ' bad'; }
-        h += `<button class="${cls}" data-uid="${esc(q.uid)}" data-i="${j}" ${mode === 'review' ? 'disabled' : ''}><b>${L[j]}</b><span class="ct"> ${c}</span></button>`;
+        h += `<button class="${cls}" data-uid="${esc(q.uid)}" data-i="${j}" ${mode === 'review' ? 'disabled' : ''}><b>${L[k]}</b><span class="ct"> ${c}</span></button>`;
       });
       h += `</div>${mode === 'review' ? expHTML(q, chosen) : '<div class="expwrap"></div>'}</div>`;
     });
@@ -248,7 +263,7 @@
       updatePalette(); saveExam(); return;
     }
     if (qEl.dataset.done) return;
-    qEl.dataset.done = '1'; qEl.classList.add('revealed');
+    qEl.dataset.done = '1'; qEl.dataset.ok = i === q.a ? '1' : '0'; qEl.classList.add('revealed');
     $$('.ch', qEl).forEach((c, j) => { c.disabled = true; if (j === q.a) c.classList.add('ok'); else if (j === i) c.classList.add('bad'); });
     $('.expwrap', qEl).innerHTML = expHTML(q, i);
     T.record(uid, i === q.a);
@@ -256,7 +271,7 @@
     if (!$$('.q', gEl).some(e => !e.dataset.done)) { gEl.classList.add('answered'); const tr = $('.transcript', gEl); if (tr) tr.hidden = false; }
   }
   function playGroup(b) {
-    const g = T.groups[b.dataset.play], items = g && audioItems(g); if (!items) return;
+    const g = T.groups[b.dataset.play], items = g && audioItems(g, ctx.mode === 'exam' && EX ? EX.perm : null); if (!items) return;
     if (ctx.mode === 'exam') {
       if (EX.played[g.id]) return;
       const ex = EX; b.disabled = true; b.textContent = '⏳ Đang tải giọng đọc…';
@@ -272,7 +287,7 @@
   const partPool = p => T.practice[p].concat(Object.values(T.lessons).flatMap(l => l.ex).filter(g => g.p === p));
   function practice(p, all) {
     if (!p) {
-      let h = `<h2>🎯 Luyện tập</h2><div class="grid2"><a class="card" href="#/dictation"><b>🎧 Nghe chép chính tả</b><div class="small muted">Nghe từng câu rồi gõ lại · luyện tai cho Part 1–4${D.dict && D.dict.n ? ' · đã làm ' + D.dict.n + ' câu, đúng ' + pct(D.dict.ok, D.dict.total) + '% từ' : ''}</div></a><a class="card" href="#/grammar"><b>📐 Ngữ pháp theo chủ đề</b><div class="small muted">17 chủ đề cho mục tiêu 990 · xem tỉ lệ đúng từng chủ đề và luyện riêng phần yếu</div></a></div><h3>Luyện theo Part</h3><div class="parts">`;
+      let h = `<h2>🎯 Luyện tập</h2><div class="grid2"><a class="card" href="#/dictation"><b>🎧 Nghe chép chính tả</b><div class="small muted">Nghe từng câu rồi gõ lại · luyện tai cho Part 1–4${D.dict && D.dict.n ? ' · đã làm ' + D.dict.n + ' câu, đúng ' + pct(D.dict.ok, D.dict.total) + '% từ' : ''}</div></a><a class="card" href="#/grammar"><b>📐 Ngữ pháp theo chủ đề</b><div class="small muted">${(T.GRAMMAR || []).length} chủ đề cho mục tiêu 990 · xem tỉ lệ đúng từng chủ đề và luyện riêng phần yếu</div></a></div><h3>Luyện theo Part</h3><div class="parts">`;
       for (let k = 1; k <= 7; k++) {
         const f = T.FORMAT.parts[k], s = D.partStats[k];
         h += `<a class="card" href="#/practice/${k}"><b>Part ${k}</b> · ${f.name}<div class="small muted">${f.sec === 'L' ? '🎧 Nghe' : '📖 Đọc'} · ${partPool(k).length} nhóm câu · ${s ? 'Đúng ' + pct(s.c, s.n) + '%' : 'Chưa làm'}</div></a>`;
@@ -281,10 +296,23 @@
       app.innerHTML = h; return;
     }
     p = +p; const f = T.FORMAT.parts[p]; if (!f) return notFound();
-    const pool = partPool(p), gs = pool.filter(g => (g.lvl || 1) <= (all ? 99 : D.stage)), hidden = pool.length - gs.length;
+    const pool = partPool(p), hidden = pool.filter(g => (g.lvl || 1) > (all ? 99 : D.stage)).length;
+    // Ưu tiên câu chưa làm, xáo ngẫu nhiên; hiện từng đợt 30 nhóm để trang nhẹ (Part 5 có hàng trăm nhóm)
+    const seen = g => g.qs.some(q => D.wrong[q.uid] || D.flags[q.uid]);
+    const gs = shuffle(pool.filter(g => (g.lvl || 1) <= (all ? 99 : D.stage))).sort((a, b) => (seen(a) ? 1 : 0) - (seen(b) ? 1 : 0));
+    const STEP = 30; let shown = 0;
     app.innerHTML = `<a class="back" href="#/practice">← Luyện tập</a><h2>Part ${p}: ${f.name}</h2><div class="note">💡 ${f.tip}</div>
-      ${gs.map(g => `<div class="card"><span class="pill">Mức ${g.lvl || 1}</span>${groupHTML(g, { mode: 'practice' })}</div>`).join('') || '<p class="muted">Chưa có câu luyện tập ở mức của bạn.</p>'}
+      <p class="small muted">${gs.length} nhóm câu ở mức của bạn · hiện ngẫu nhiên từng đợt ${STEP} nhóm.</p>
+      <div id="pgroups">${gs.length ? '' : '<p class="muted">Chưa có câu luyện tập ở mức của bạn.</p>'}</div>
+      <div id="pmore"></div>
       ${hidden ? `<a class="btn ghost" href="#/practice/${p}/all">Hiện thêm ${hidden} nhóm câu khó hơn</a>` : ''}`;
+    const more = () => {
+      const part = gs.slice(shown, shown + STEP); shown += part.length;
+      $('#pgroups').insertAdjacentHTML('beforeend', part.map(g => `<div class="card"><span class="pill">Mức ${g.lvl || 1}</span>${groupHTML(g, { mode: 'practice' })}</div>`).join(''));
+      $('#pmore').innerHTML = shown < gs.length ? `<button class="btn" id="pmorebtn">Hiện thêm ${Math.min(STEP, gs.length - shown)} nhóm (còn ${gs.length - shown})</button>` : '';
+      const b = $('#pmorebtn'); if (b) b.addEventListener('click', more);
+    };
+    more();
   }
 
   /* ================= Nghe chép chính tả (dictation) ================= */
@@ -388,7 +416,7 @@
     const G = T.GRAMMAR || [];
     if (!id) {
       let h = `<a class="back" href="#/practice">← Luyện tập</a><h2>📐 Ngữ pháp theo chủ đề</h2>
-        <p class="muted">Đủ 17 chủ đề ngữ pháp cho mục tiêu 990 (trọng tâm Part 5, 6). Mỗi chủ đề gồm bài lý thuyết và câu luyện tập gắn nhãn chủ đề; tỉ lệ đúng được tính từ mọi câu bạn đã làm.</p><div class="parts">`;
+        <p class="muted">Đủ ${G.length} chủ đề ngữ pháp & từ vựng – ngữ pháp cho mục tiêu 990 (trọng tâm Part 5, 6). Mỗi chủ đề gồm bài lý thuyết và câu luyện tập gắn nhãn chủ đề; tỉ lệ đúng được tính từ mọi câu bạn đã làm.</p><div class="parts">`;
       G.forEach(tp => {
         const ls = tp.lessons.filter(l => T.lessons[l]), n = topicGroups(tp).reduce((s, g) => s + g.qs.length, 0), st = topicStat(tp);
         h += `<a class="card" href="#/grammar/${tp.id}"><b>${esc(tp.n)}</b><div class="small muted">${ls.length ? ls.length + ' bài · ' + n + ' câu luyện' : 'Đang soạn'}${st.n ? ' · đúng ' + pct(st.c, st.n) + '%' : ''}</div>${st.n ? `<div class="bar" style="margin-top:8px"><i style="width:${pct(st.c, st.n)}%"></i></div>` : ''}</a>`;
@@ -414,7 +442,7 @@
     if (isW) h += '<p class="small muted">Trả lời đúng một câu (ở đây hoặc bất kỳ đâu) sẽ xóa nó khỏi sổ lỗi.</p>';
     Object.entries(byTag).sort((a, b) => b[1].size - a[1].size).forEach(([tag, set]) => {
       const tg = T.TAGS[tag] || { n: tag }, ls = tg.l && T.lessons[tg.l];
-      h += `<h3>${tg.n} <span class="pill">${set.size}</span></h3>${ls ? `<p class="small">Bài nên ôn: <a href="#/lesson/${ls.id}">${esc(ls.title)}</a></p>` : ''}` + [...set].map(g => `<div class="card">${groupHTML(g, { mode: 'practice' })}</div>`).join('');
+      h += `<h3>${esc(tg.n)} <span class="pill">${set.size}</span></h3>${ls ? `<p class="small">Bài nên ôn: <a href="#/lesson/${ls.id}">${esc(ls.title)}</a></p>` : ''}` + [...set].map(g => `<div class="card">${groupHTML(g, { mode: 'practice' })}</div>`).join('');
     });
     app.innerHTML = h;
   }
@@ -505,7 +533,12 @@
     const inf = testInfo(t), tm = t.timing, gate = gateOf(t);
     let h = `<a class="back" href="#/${D.onboarded ? 'tests' : ''}">← Quay lại</a><h2>${esc(t.title)}</h2><p class="muted">${KIND[t.kind] || ''}</p>`;
     if (!inf.n) { app.innerHTML = h + `<div class="card"><p>⚙️ Đề này mới có khung và bộ máy chấm, chưa có câu hỏi. Cấu trúc đề thật:</p>${formatTable()}</div>`; return; }
-    const saved = loadSavedExam(), resume = (EX && EX.test === t) || (saved && saved.id === t.id);
+    const saved = loadSavedExam(t.id), resume = (EX && EX.test === t) || !!saved;
+    const wait = !resume && gateWait(t);
+    if (wait) {
+      app.innerHTML = h + `<div class="card"><p>⏳ Đây là bài thi chuyển giai đoạn. Bạn vừa làm đề này và chưa đạt; hãy ôn lại các phần yếu (xem Thống kê, Sổ lỗi sai, Ngữ pháp theo chủ đề) rồi thi lại sau <b>${wait}</b>.</p><p class="small muted">Thời gian chờ giúp kết quả phản ánh trình độ thật, không phải nhớ đề.</p><a class="btn" href="#/stats">📊 Xem điểm yếu</a> <a class="btn" href="#/practice">🎯 Luyện tập</a></div>`;
+      return;
+    }
     h += `<div class="card"><ul>
       <li>Số câu: <b>${inf.n}</b> (Nghe ${inf.nL} · Đọc ${inf.nR})</li>
       ${tm ? `<li>Thời gian: Listening ${Math.round(tm.L / 60)} phút · Reading ${Math.round(tm.R / 60)} phút. Hết giờ Listening sẽ tự chuyển sang Reading, hết giờ Reading sẽ tự nộp bài.</li>` : '<li>Không giới hạn thời gian.</li>'}
@@ -522,15 +555,18 @@
   function examRun(id) {
     const t = T.tests[id]; if (!t || !testInfo(t).n) return examIntro(id);
     if (!EX || EX.test !== t) {
+      if (EX && EX.test !== t) saveExam(); // đề đang làm dở được lưu riêng, có thể quay lại sau
+      const s = loadSavedExam(t.id);
+      if (!s && gateWait(t)) return examIntro(id);
       const pages = t.groups.filter(g => audioItems(g)).concat(t.groups.filter(g => !audioItems(g)));
       let k = 1; const num = pages.map(g => { const s = k; k += g.qs.length; return s; });
       EX = { test: t, pages, num, total: k - 1, secOf: pages.map(g => (audioItems(g) ? 'L' : 'R')), ans: {}, played: {}, idx: 0,
-        left: t.timing ? { L: t.timing.L || 0, R: t.timing.R || 0 } : null };
+        left: t.timing ? { L: t.timing.L || 0, R: t.timing.R || 0 } : null, perm: makePerm(pages) };
       EX.sec = EX.secOf[0];
       // Có bài đang làm dở của đề này (đã tải lại / đóng trang) → khôi phục
-      const s = loadSavedExam();
-      if (s && s.id === t.id) {
+      if (s) {
         Object.assign(EX, { ans: s.ans || {}, played: s.played || {}, ends: s.ends || {} });
+        if (s.perm && typeof s.perm === 'object') EX.perm = s.perm;
         if (s.left && EX.left) EX.left = s.left;
         if (s.sec && EX.secOf.includes(s.sec)) EX.sec = s.sec;
         if (s.idx >= 0 && s.idx < EX.pages.length && EX.secOf[s.idx] === EX.sec) EX.idx = s.idx;
@@ -541,24 +577,48 @@
     ctx = { mode: 'exam' };
     renderExam(); startTimer();
   }
-  // Lưu bài thi đang làm để không mất khi tải lại trang / đóng tab (đề đầy đủ dài 2 tiếng)
+  // Xáo thứ tự lựa chọn riêng cho mỗi lần thi (chống nhớ vị trí đáp án). Không xáo lựa chọn dạng số / [1]–[4] / IPA / keepOrder.
+  function makePerm(pages) {
+    const p = {};
+    pages.forEach(g => g.qs.forEach(q => {
+      const n = q.c.length, id = q.c.map((_, j) => j);
+      p[q.uid] = g.keepOrder || n < 3 || q.c.every(T.isNumChoice) || q.c.every(x => /^\/.+\/$/.test(x)) ? id : shuffle(id);
+    }));
+    return p;
+  }
+  // Bài thi chuyển giai đoạn: chưa đạt thì phải chờ 24 giờ mới thi lại. Trả về chuỗi thời gian còn lại, hoặc ''.
+  function gateWait(t) {
+    if (!gateOf(t)) return '';
+    const last = D.history.filter(r => r.id === t.id).pop(); if (!last) return '';
+    const ms = 24 * 3600 * 1000 - (Date.now() - new Date(last.date).getTime());
+    if (ms <= 0) return '';
+    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
+    return (h ? h + ' giờ ' : '') + m + ' phút';
+  }
+  // Lưu bài thi đang làm để không mất khi tải lại trang / đóng tab (đề đầy đủ dài 2 tiếng). Mỗi đề một khóa riêng.
   const EXKEY = 'toeic990_exam';
-  function saveExam() {
+  function saveExam(done) {
     try {
-      if (!EX) { localStorage.removeItem(EXKEY); return; }
-      localStorage.setItem(EXKEY, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, sec: EX.sec, left: EX.left, ends: EX.ends || {}, at: Date.now() }));
+      if (!EX) return;
+      if (done) { localStorage.removeItem(EXKEY + '_' + EX.test.id); localStorage.removeItem(EXKEY); return; }
+      localStorage.setItem(EXKEY + '_' + EX.test.id, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, sec: EX.sec, left: EX.left, ends: EX.ends || {}, perm: EX.perm, at: Date.now() }));
     } catch (e) {}
   }
-  function loadSavedExam() {
-    try { const s = JSON.parse(localStorage.getItem(EXKEY) || 'null'); return s && T.tests[s.id] && Date.now() - s.at < 6 * 3600 * 1000 ? s : null; } catch (e) { return null; }
+  function loadSavedExam(id) {
+    try {
+      let s = JSON.parse(localStorage.getItem(EXKEY + '_' + id) || 'null');
+      if (!s) { const old = JSON.parse(localStorage.getItem(EXKEY) || 'null'); if (old && old.id === id) s = old; } // bản lưu kiểu cũ (1 khóa chung)
+      return s && s.id === id && T.tests[s.id] && Date.now() - s.at < 6 * 3600 * 1000 ? s : null;
+    } catch (e) { return null; }
   }
   function locked(pi) { return EX.secOf[pi] !== EX.sec; }
   function renderExam() {
+    T.speech.stop(); // sang nhóm câu khác thì dừng đoạn nghe đang phát
     const ex = EX, g = ex.pages[ex.idx], last = ex.idx === ex.pages.length - 1;
     const pal = ex.pages.map((pg, pi) => pg.qs.map((q, i) => `<button class="pq ${ex.ans[q.uid] != null ? 'done' : ''} ${pi === ex.idx ? 'cur' : ''} ${D.flags[q.uid] ? 'fl' : ''}" data-act="jump" data-p="${pi}" data-uid="${esc(q.uid)}" ${locked(pi) ? 'disabled' : ''}>${ex.num[pi] + i}</button>`).join('')).join('');
     app.innerHTML = `<div class="exambar"><div><b>${esc(ex.test.title)}</b><div class="small muted">${ex.sec === 'L' ? '🎧 Listening' : '📖 Reading'}</div></div>${ex.left ? `<div class="timer" id="timer">${fmtT(ex.left[ex.sec])}</div>` : ''}<button class="btn sm danger" data-act="submit">Nộp bài</button></div>
       <details class="palette-wrap"><summary>Danh sách câu (${Object.keys(ex.ans).length}/${ex.total})</summary><div class="palette" id="palette">${pal}</div></details>
-      <div class="card">${groupHTML(g, { mode: 'exam', ans: ex.ans, num: ex.num[ex.idx], played: ex.played })}</div>
+      <div class="card">${groupHTML(g, { mode: 'exam', ans: ex.ans, num: ex.num[ex.idx], played: ex.played, perm: ex.perm })}</div>
       <div class="navrow"><button class="btn" data-act="prev" ${ex.idx === 0 || locked(ex.idx - 1) ? 'disabled' : ''}>← Trước</button><button class="btn primary" data-act="next">${last ? 'Nộp bài' : 'Tiếp →'}</button></div>`;
     window.scrollTo(0, 0);
     saveExam();
@@ -587,7 +647,7 @@
   function stopTimer() { if (timer) clearInterval(timer); timer = null; }
   function submitExam() {
     stopTimer(); T.speech.stop();
-    const ex = EX; EX = null; ctx = { mode: 'practice' }; saveExam();
+    saveExam(true); const ex = EX; EX = null; ctx = { mode: 'practice' };
     const t = ex.test;
     const r = { id: t.id, kind: t.kind, title: t.title, date: new Date().toISOString(), parts: {}, L: { c: 0, n: 0 }, R: { c: 0, n: 0 }, tags: {}, ans: ex.ans };
     ex.pages.forEach((g, pi) => g.qs.forEach(q => {
@@ -683,7 +743,7 @@
       <div class="card stat"><div class="big">🔥${T.streak()}</div><div class="small">ngày học liên tục</div></div></div>`;
     h += `<section class="card"><h3>Tỉ lệ đúng theo Part</h3>${ps.map(([p, s]) => `<div class="pbar"><span>Part ${p}</span><div class="bar"><i style="width:${s ? pct(s.c, s.n) : 0}%"></i></div><span>${s ? pct(s.c, s.n) + '% (' + s.n + ' câu)' : 'Chưa làm'}</span></div>`).join('')}
       ${weakP ? `<p class="note">Part yếu nhất: <b>Part ${weakP[0]} – ${T.FORMAT.parts[weakP[0]].name}</b> (${pct(weakP[1].c, weakP[1].n)}%). <a href="#/practice/${weakP[0]}">Luyện ngay →</a></p>` : '<p class="small muted">Làm ít nhất 3 câu ở một Part để thấy Part yếu nhất.</p>'}</section>`;
-    h += `<section class="card"><h3>Loại lỗi cần cải thiện</h3>${weakT.length ? '<ul>' + weakT.map(([k, s]) => { const tg = T.TAGS[k] || { n: k }, l = tg.l && T.lessons[tg.l]; return `<li><b>${tg.n}</b>: đúng ${pct(s.c, s.n)}% (${s.n} câu)${l ? ` – ôn <a href="#/lesson/${l.id}">${esc(l.title)}</a>` : ''}</li>`; }).join('') + '</ul>' : '<p class="small muted">Chưa đủ dữ liệu.</p>'}</section>`;
+    h += `<section class="card"><h3>Loại lỗi cần cải thiện</h3>${weakT.length ? '<ul>' + weakT.map(([k, s]) => { const tg = T.TAGS[k] || { n: k }, l = tg.l && T.lessons[tg.l]; return `<li><b>${esc(tg.n)}</b>: đúng ${pct(s.c, s.n)}% (${s.n} câu)${l ? ` – ôn <a href="#/lesson/${l.id}">${esc(l.title)}</a>` : ''}</li>`; }).join('') + '</ul>' : '<p class="small muted">Chưa đủ dữ liệu.</p>'}</section>`;
     h += `<section class="card"><h3>🎧 Nghe chép chính tả</h3>${D.dict && D.dict.n ? `<div class="pbar"><span>Từ đúng</span><div class="bar"><i style="width:${pct(D.dict.ok, D.dict.total)}%"></i></div><span>${pct(D.dict.ok, D.dict.total)}% (${D.dict.n} câu)</span></div>` : '<p class="small muted">Chưa làm câu nào. <a href="#/dictation">Bắt đầu luyện →</a></p>'}</section>`;
     h += `<section class="card"><h3>Tiến bộ điểm ước lượng</h3>${sc.length ? lineChart(sc) : '<p class="small muted">Làm một bài thi thử để thấy biểu đồ.</p>'}</section>`;
     app.innerHTML = h;
@@ -713,16 +773,57 @@
       rd.onload = () => {
         try {
           const o = JSON.parse(rd.result); if (!o || typeof o !== 'object' || !o.settings) throw 0;
-          // File nhập từ ngoài: chỉ giữ thẻ <b> trong thông điệp kết quả, bỏ mọi thẻ HTML khác
-          if (Array.isArray(o.history)) o.history.forEach(r => { if (r && typeof r.msg === 'string') r.msg = r.msg.replace(/<(?!\/?b>)[^>]*>/gi, ''); });
+          const c = cleanImport(o);
           Object.keys(D).forEach(k => delete D[k]);
-          Object.assign(D, T.defaults(), o); D.settings = Object.assign(T.defaults().settings, o.settings);
+          Object.assign(D, c);
           T.save(); document.documentElement.classList.toggle('dark', !!D.settings.dark);
           T.toast('✅ Đã nhập dữ liệu.'); router();
         } catch (err) { T.toast('❌ File không hợp lệ.'); }
       };
       rd.readAsText(f);
     });
+  }
+
+  // Nhắc sao lưu khi đã có tiến độ mà 14 ngày chưa xuất file
+  function backupDue() {
+    if (!Object.keys(D.done).length && !D.history.length && !Object.keys(D.srs).length) return false;
+    if (!D.lastExport) return true;
+    return (Date.now() - new Date(D.lastExport + 'T00:00:00').getTime()) / 86400000 >= 14;
+  }
+  /* File tiến độ nhập từ ngoài có thể bị sửa tay / độc hại: chỉ giữ đúng kiểu dữ liệu từng trường,
+     ép số về số, chuỗi về chuỗi; thông điệp kết quả chỉ giữ thẻ <b>. Mọi thứ khác bỏ đi. */
+  function cleanImport(o) {
+    const d = T.defaults();
+    const num = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
+    const str = (v, max) => (typeof v === 'string' ? v.slice(0, max || 200) : '');
+    const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    const cn = v => ({ c: num(obj(v).c, 0, 1e6, 0), n: num(obj(v).n, 0, 1e6, 0) });
+    const mapObj = (v, f) => { const r = {}; Object.entries(obj(v)).forEach(([k, x]) => { if (/^[\w#.\-]{1,120}$/.test(k)) r[k] = f(x); }); return r; };
+    d.onboarded = !!o.onboarded;
+    d.stage = Math.round(num(o.stage, 1, 5, 1));
+    d.done = mapObj(o.done, x => day(x) || T.today());
+    d.cp = mapObj(o.cp, x => num(x, 0, 1, 0));
+    d.srs = mapObj(o.srs, x => ({ ef: num(obj(x).ef, 1.3, 3, 2.5), iv: num(obj(x).iv, 0, 3650, 0), reps: num(obj(x).reps, 0, 1000, 0), due: day(obj(x).due) || T.today() }));
+    d.partStats = mapObj(o.partStats, cn);
+    d.tagStats = mapObj(o.tagStats, cn);
+    d.wrong = mapObj(o.wrong, x => ({ tag: str(obj(x).tag, 40), d: day(obj(x).d) || T.today(), n: num(obj(x).n, 0, 1000, 1) }));
+    d.flags = mapObj(o.flags, x => day(x) || T.today());
+    d.streak = Math.round(num(o.streak, 0, 10000, 0));
+    d.lastDay = day(o.lastDay);
+    d.lastExport = day(o.lastExport);
+    if (o.dict) d.dict = { n: num(obj(o.dict).n, 0, 1e6, 0), ok: num(obj(o.dict).ok, 0, 1e7, 0), total: num(obj(o.dict).total, 0, 1e7, 0) };
+    const s = obj(o.settings);
+    d.settings = { dark: !!s.dark, rate: num(s.rate, 0.5, 1.5, 1) };
+    d.history = (Array.isArray(o.history) ? o.history : []).slice(-60).filter(r => r && typeof r === 'object').map(r => {
+      const h = { id: str(r.id, 60), kind: str(r.kind, 20), title: str(r.title, 120), date: isNaN(Date.parse(r.date)) ? new Date().toISOString() : new Date(r.date).toISOString(),
+        parts: mapObj(r.parts, cn), L: cn(r.L), R: cn(r.R), tags: mapObj(r.tags, x => num(x, 0, 1000, 0)),
+        ans: mapObj(r.ans, x => Math.round(num(x, 0, 3, 0))), pct: num(r.pct, 0, 1, 0),
+        msg: str(r.msg, 600).replace(/<(?!\/?b>)[^>]*>/gi, '') };
+      if (r.total != null) { h.total = Math.round(num(r.total, 10, 990, 10)); h.Ls = Math.round(num(r.Ls, 5, 495, 5)); h.Rs = Math.round(num(r.Rs, 5, 495, 5)); }
+      return h;
+    });
+    return d;
   }
 
   /* ================= Hộp xác nhận trong trang (thay confirm() – bị chặn khi nhúng trong khung) ================= */
@@ -790,6 +891,7 @@
     },
     fnext() { FS.i++; drawCard(); },
     export() {
+      D.lastExport = T.today(); T.save();
       const blob = new Blob([JSON.stringify(D, null, 1)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'toeic990-tien-do-' + T.today() + '.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -801,6 +903,7 @@
       document.documentElement.classList.remove('dark'); T.toast('Đã xóa tiến độ.'); go('#/home'); });
     },
     copydata() {
+      D.lastExport = T.today(); T.save();
       const txt = JSON.stringify(D);
       const show = () => { const t = $('#datatxt'); t.hidden = false; t.value = txt; t.select(); T.toast('Hãy sao chép đoạn dữ liệu đang được chọn.'); };
       try { navigator.clipboard.writeText(txt).then(() => T.toast('✅ Đã sao chép dữ liệu. Dán vào một file .json để lưu.'), show); } catch (e) { show(); }
@@ -817,6 +920,10 @@
     const a = e.target.closest('[data-act]'); if (a && ACT[a.dataset.act]) ACT[a.dataset.act](a, e);
   });
   window.addEventListener('beforeunload', e => { if (EX) { e.preventDefault(); e.returnValue = ''; } });
+  // Sổ lỗi sai không giữ câu của đề thi / bài kiểm tra (tránh học thuộc đề)
+  Object.keys(D.wrong).forEach(u => { const x = T.qIndex[u]; if (x && x.g.inTest) Reflect.deleteProperty(D.wrong, u); });
+  // Xin trình duyệt giữ dữ liệu lâu dài (Safari có thể xóa dữ liệu web không mở khoảng 7 ngày)
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { T.persisted = p; }); } catch (e) {}
   window.addEventListener('hashchange', router);
   router();
   window.__booted = true;

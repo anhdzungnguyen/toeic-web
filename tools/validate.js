@@ -45,6 +45,10 @@ T.tests.mini1.groups.forEach(g => g.qs.forEach(q => { if (pl.has(key(q)) && !/^\
 { const seen = {}; Object.values(T.vocab).forEach(v => { const k = v.w.toLowerCase().replace(/[-\s]/g, '') + '|' + v.pos; if (seen[k]) errs.push('Từ trùng (chỉ khác gạch nối/khoảng trắng): ' + seen[k] + ' ~ ' + v.w); else seen[k] = v.w; }); }
 // Câu Part 5 giống hệt nhau ở hai nơi
 { const seen = {}; Object.values(T.qIndex).forEach(x => { const q = x.g.qs[x.i]; if (x.g.p !== 5 || x.g.dyn || !q.q) return; const k = q.q.toLowerCase().replace(/\s+/g, ' ').trim(); if (seen[k]) warnsOnly.push('Câu Part 5 lặp lại: ' + seen[k] + ' = ' + q.uid); else seen[k] = q.uid; }); }
+// Part 1 phải có hình SVG: mô tả chữ sẽ lộ đáp án khi thi
+Object.values(T.groups).forEach(g => { if (g.p === 1 && !g.svg) errs.push('Part 1 thiếu hình (svg): ' + g.id); });
+// Từ vựng nên có chủ đề để lọc ở trang Từ vựng (từ trong bài học: thêm vào data/vocab-topics.js)
+{ const nt = Object.values(T.vocab).filter(v => !v.topic).map(v => v.w); if (nt.length) warnsOnly.push(nt.length + ' từ chưa có chủ đề: ' + nt.slice(0, 15).join(', ') + (nt.length > 15 ? '…' : '')); }
 const ls = Object.values(T.lessons);
 console.log('Bài học:', ls.length, '· Từ vựng:', Object.keys(T.vocab).length, '· Nhóm câu:', Object.keys(T.groups).length, '· Câu hỏi:', Object.keys(T.qIndex).length);
 console.log('Phân bố đáp án:', JSON.stringify(Object.values(T.qIndex).reduce((m, x) => { const a = 'ABCD'[x.g.qs[x.i].a]; m[a] = (m[a] || 0) + 1; return m; }, {})));

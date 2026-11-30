@@ -3,22 +3,22 @@
 TOEIC.full2 = TOEIC.full2 || {};
 TOEIC.full2.p12 = [
   /* ---------- Part 1 (6): 2 dễ · 2 trung bình · 2 khó ---------- */
-  { id: "full2-p1-01", p: 1, scene: "Thư viện: một người đàn ông ngồi ở chiếc bàn dài, đang đọc một cuốn sách mở trước mặt; bên cạnh có một chồng sách nhỏ. Phía sau là các giá sách.",
+  { id: "full2-p1-01", svg: "library_reader", p: 1, scene: "Thư viện: một người đàn ông ngồi ở chiếc bàn dài, đang đọc một cuốn sách mở trước mặt; bên cạnh có một chồng sách nhỏ. Phía sau là các giá sách.",
     c: ["He's putting some books on a shelf.", "He's reading a book at a table.", "He's standing at a checkout counter.", "He's writing on a whiteboard."], a: 1,
     e: "Người đàn ông đang <b>ngồi đọc sách ở bàn</b>. Anh ấy không xếp sách lên giá (bẫy đúng đồ vật “books”, sai động tác), không đứng ở quầy mượn trả, cũng không viết lên bảng.", t: "mo-ta-tranh" },
-  { id: "full2-p1-02", p: 1, scene: "Nhà bếp nhà hàng: một đầu bếp đội mũ trắng đang dùng dao thái rau củ trên thớt; bên cạnh là một chiếc nồi đặt trên bếp.",
+  { id: "full2-p1-02", svg: "chef_vegetables", p: 1, scene: "Nhà bếp nhà hàng: một đầu bếp đội mũ trắng đang dùng dao thái rau củ trên thớt; bên cạnh là một chiếc nồi đặt trên bếp.",
     c: ["A chef is washing some dishes.", "A chef is opening an oven door.", "A chef is cutting some vegetables.", "A chef is tasting some soup."], a: 2,
     e: "Đầu bếp đang cầm dao <b>thái rau củ</b> (cutting some vegetables). Không rửa bát, không mở lò; “tasting some soup” là bẫy gợi từ chiếc nồi trên bếp nhưng không có động tác nếm.", t: "mo-ta-tranh" },
-  { id: "full2-p1-03", p: 1, scene: "Sân ga: năm sáu hành khách đứng thành hàng sát vạch vàng, vài người nhìn lên bảng giờ tàu. Đường ray trước mặt đang trống, chưa có tàu.",
+  { id: "full2-p1-03", svg: "platform_waiting", p: 1, scene: "Sân ga: năm sáu hành khách đứng thành hàng sát vạch vàng, vài người nhìn lên bảng giờ tàu. Đường ray trước mặt đang trống, chưa có tàu.",
     c: ["Passengers are boarding a train.", "A train is pulling into the station.", "Some travelers are buying tickets from a machine.", "Some people are waiting on a platform."], a: 3,
     e: "Đường ray trống → chưa có tàu, nên loại “boarding a train” và “A train is pulling into the station”. Không ai mua vé ở máy. Mọi người đang <b>đứng chờ trên sân ga</b> (waiting on a platform).", t: "mo-ta-tranh" },
-  { id: "full2-p1-04", p: 1, scene: "Hiệu sách: một nhân viên quay lưng ra phía đường, đang đặt từng cuốn sách lên kệ trưng bày sát cửa kính; dưới sàn là một thùng các-tông đã mở sẵn. Không có khách trong cửa hàng.",
+  { id: "full2-p1-04", svg: "bookstore_window_display", p: 1, scene: "Hiệu sách: một nhân viên quay lưng ra phía đường, đang đặt từng cuốn sách lên kệ trưng bày sát cửa kính; dưới sàn là một thùng các-tông đã mở sẵn. Không có khách trong cửa hàng.",
     c: ["A clerk is setting up a window display.", "A clerk is opening a box with scissors.", "Customers are browsing through the shelves.", "Some books are being paid for at the register."], a: 0,
     e: "Nhân viên đang xếp sách lên kệ cạnh cửa kính → <b>setting up a window display</b> (bày tủ kính). Thùng đã mở sẵn nên “opening a box” là bẫy đúng đồ vật, sai động tác; không có khách nên loại “Customers are browsing” và “are being paid for at the register”.", t: "mo-ta-tranh" },
-  { id: "full2-p1-05", p: 1, scene: "Bến cảng nhỏ buổi sáng: mấy chiếc thuyền buồm được buộc dây vào cầu tàu bằng gỗ, cánh buồm đều đang cuộn gọn; trên cầu tàu có vài cuộn dây thừng nằm sẵn. Không có người trong tranh.",
+  { id: "full2-p1-05", svg: "harbor_boats", p: 1, scene: "Bến cảng nhỏ buổi sáng: mấy chiếc thuyền buồm được buộc dây vào cầu tàu bằng gỗ, cánh buồm đều đang cuộn gọn; trên cầu tàu có vài cuộn dây thừng nằm sẵn. Không có người trong tranh.",
     c: ["Some sails are being raised.", "Some ropes are being coiled on the dock.", "Some boats have been tied to a pier.", "The pier is crowded with visitors."], a: 2,
     e: "Không có người → loại “crowded with visitors” và hai câu <b>is/are being + V3</b> (buồm đang được kéo lên, dây đang được cuộn – đều cần người làm). Thuyền đã được buộc vào cầu tàu → <b>have been tied to a pier</b> (trạng thái đã xong).", t: "mo-ta-tranh" },
-  { id: "full2-p1-06", p: 1, scene: "Cửa hàng cây cảnh: một nhân viên đẩy chiếc xe cút kít chở mấy bao đất đi dọc lối giữa hai dãy bàn; các chậu cây đã được xếp thành hàng ngay ngắn trên bàn. Không có khách hàng.",
+  { id: "full2-p1-06", svg: "wheelbarrow_bags", p: 1, scene: "Cửa hàng cây cảnh: một nhân viên đẩy chiếc xe cút kít chở mấy bao đất đi dọc lối giữa hai dãy bàn; các chậu cây đã được xếp thành hàng ngay ngắn trên bàn. Không có khách hàng.",
     c: ["Some potted plants are being arranged on the tables.", "A worker is emptying a wheelbarrow.", "Some plants are being watered by a sprinkler.", "Some bags are being transported in a wheelbarrow."], a: 3,
     e: "Người nhân viên đang đẩy xe → các bao đất <b>đang được chở bằng xe cút kít</b> (are being transported – có người đang làm nên dùng is being đúng). Chậu cây đã xếp xong từ trước, không ai đang xếp → “are being arranged” là bẫy (đúng ra phải là have been arranged). Anh ấy không đổ xe; không có vòi phun nước nào đang tưới.", t: "mo-ta-tranh" },
 
