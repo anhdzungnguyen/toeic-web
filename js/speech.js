@@ -78,24 +78,30 @@
       try { if (S.ok && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {}
       const au = S.au || (S.au = new Audio()), slow = base0 < 0.9;
       const list = [];
-      items.forEach((it, i) => files[i].forEach((f, j) => list.push({ f, ii: i, gap: j < files[i].length - 1 ? 0 : Math.max(0, (it.gap != null ? it.gap : 300) - 400) + (slow ? 500 : 0) })));
-      let i = 0, fell = false;
-      // Lỗi tải / phát: đọc phần còn lại bằng giọng trình duyệt
-      const fallback = () => { if (fell || tok !== S.tok) return; fell = true; au.onended = au.onerror = au.onplaying = null; try { au.pause(); au.removeAttribute('src'); } catch (e) {} const at = list[Math.max(0, i - 1)]; ttsRun(items.slice(at ? at.ii : 0), opt, tok, end, () => started, v => (started = v)); };
+      // File đã cắt khoảng lặng (còn ~60 ms đầu, ~220 ms cuối) nên khoảng nghỉ dùng đúng giá trị gap
+      items.forEach((it, i) => files[i].forEach((f, j) => list.push({ f, ii: i, gap: j < files[i].length - 1 ? 0 : (it.gap != null ? it.gap : 300) + (slow ? 500 : 0) })));
+      const dir = T.AUDIO_DIR || 'audio/', url = f => dir + f + '.mp3';
+      let i = 0, fell = false, last = Date.now(), waiting = false, dog = null;
+      const stopDog = () => { if (dog) clearInterval(dog); dog = null; };
+      // Lỗi tải / phát, hoặc một đoạn kẹt (mạng chậm) quá 8 giây: đọc phần còn lại bằng giọng trình duyệt
+      const fallback = () => { stopDog(); if (fell || tok !== S.tok) return; fell = true; au.onended = au.onerror = au.onplaying = au.ontimeupdate = null; try { au.pause(); au.removeAttribute('src'); } catch (e) {} const at = list[Math.max(0, i - 1)]; ttsRun(items.slice(at ? at.ii : 0), opt, tok, end, () => started, v => (started = v)); };
       const next = () => {
-        if (tok !== S.tok) return;
-        if (i >= list.length) return end();
+        waiting = false;
+        if (tok !== S.tok) return stopDog();
+        if (i >= list.length) { stopDog(); return end(); }
         const it = list[i++];
-        au.onplaying = () => { if (!started) { started = true; if (opt.onstart) opt.onstart(); } };
-        au.onended = () => { if (tok === S.tok) setTimeout(next, it.gap); };
+        last = Date.now();
+        au.onplaying = () => { last = Date.now(); if (!started) { started = true; if (opt.onstart) opt.onstart(); } };
+        au.ontimeupdate = () => { last = Date.now(); };
+        au.onended = () => { if (tok === S.tok) { waiting = true; setTimeout(next, it.gap); } };
         au.onerror = fallback;
-        au.src = 'audio/' + it.f + '.mp3';
+        au.src = url(it.f);
         au.playbackRate = base0; au.defaultPlaybackRate = base0;
         const p = au.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; fallback(); });
-        if (list[i]) try { fetch('audio/' + list[i].f + '.mp3'); } catch (e) {} // tải trước đoạn kế tiếp
+        if (list[i] && window.fetch) fetch(url(list[i].f)).catch(() => {}); // tải trước đoạn kế tiếp
       };
       next();
-      setTimeout(() => { if (!started && !fell && tok === S.tok) fallback(); }, 6000);
+      dog = setInterval(() => { if (tok !== S.tok || fell) return stopDog(); if (!waiting && Date.now() - last > 8000) fallback(); }, 1000);
       return;
     }
     ttsRun(items, opt, tok, end, () => started, v => (started = v));

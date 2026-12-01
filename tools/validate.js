@@ -69,8 +69,8 @@ if (T.AUDIO) {
   Object.values(T.groups).forEach(g => {
     if (g.dyn) return; const q = g.qs[0], ks = [];
     if (g.script) g.script.forEach(x => ks.push(key(x[0], x[1])));
-    else if (g.p === 1) q.c.forEach(c => ks.push(key('N', c)));
-    else if (g.p === 2) { ks.push(key('W', q.say)); q.c.forEach(c => ks.push(key('M', c))); }
+    else if (g.p === 1) q.c.forEach(c => ks.push(key('N', g.id + '|' + c)));
+    else if (g.p === 2) { ks.push(key('W', q.say)); q.c.forEach(c => ks.push(key('M', g.id + '|' + c))); }
     else if (q && q.say) ks.push(key('W', q.say));
     if (g.p === 3 || g.p === 4) g.qs.forEach(x => ks.push(key('Q', x.q)));
     if (ks.some(k => !have.has(k))) miss.add(g.id);

@@ -203,8 +203,8 @@
     const q = g.qs[0], ord = (perm && q && perm[q.uid]) || (q ? q.c.map((_, j) => j) : []);
     // Như đề thật: nghỉ ~1,5 giây giữa câu hỏi và từng lựa chọn
     // k / let: mã mp3 của lựa chọn (đọc riêng chữ cái vì thứ tự lựa chọn được xáo)
-    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('N', q.c[j]), let: L[k], gap: 1500 }));
-    if (g.p === 2) return [{ r: 'W', t: q.say, gap: 1200 }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('M', q.c[j]), let: L[k], gap: 1500 })));
+    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('N', g.id + '|' + q.c[j]), let: L[k], gap: 1500 }));
+    if (g.p === 2) return [{ r: 'W', t: q.say, gap: 1200 }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('M', g.id + '|' + q.c[j]), let: L[k], gap: 1500 })));
     if (q && q.say) return [{ r: 'W', t: q.say }];
     return null;
   }
@@ -328,8 +328,8 @@
   let DS = null;
   function dictPool(kind) {
     const out = [], seen = new Set(), st = Math.max(1, D.stage || 1);
-    const add = (t, r) => {
-      const k = T.speech.key(r || 'N', t); // mã mp3 theo chữ gốc
+    const add = (t, r, gid) => {
+      const k = T.speech.key(r || 'N', gid ? gid + '|' + t : t); // mã mp3 theo chữ gốc (lựa chọn Part 1 kèm id nhóm)
       t = strip(t).replace(/\s+/g, ' ').trim(); const n = t.split(' ').length;
       if (n < 4 || n > 26 || seen.has(t) || /___|\(\d\)/.test(t)) return;
       seen.add(t); out.push({ t, r: r || 'N', k });
@@ -340,7 +340,7 @@
       Object.values(T.groups).forEach(g => {
         if (!ok(g)) return;
         if (g.p === 2) g.qs.forEach(q => q.say && add(q.say, 'W'));
-        if (g.p === 1) g.qs.forEach(q => q.c.forEach(c => add(c)));
+        if (g.p === 1) g.qs.forEach(q => q.c.forEach(c => add(c, 'N', g.id)));
       });
     } else Object.values(T.groups).forEach(g => { if (ok(g) && g.script) g.script.forEach(x => add(x[1], x[0])); });
     return out;
@@ -441,6 +441,14 @@
   }
   function review(kind) {
     const isW = kind !== 'flags', src = isW ? D.wrong : D.flags;
+    // Câu ★ trong đề full chưa nạp → nạp các đề đó rồi hiện lại
+    const lazyIds = Object.keys(T.LAZY || {}).filter(id => !T.tests[id]);
+    if (!isW && lazyIds.length && !review.tried && Object.keys(src).some(u => !T.qIndex[u])) {
+      review.tried = true; // tải lỗi thì không thử lặp lại
+      app.innerHTML = '<p class="muted">⏳ Đang tải các đề thi có câu đã đánh dấu…</p>';
+      Promise.all(lazyIds.map(id => T.ensureTest(id).catch(() => {}))).then(() => { if (location.hash === '#/review/flags') review(kind); });
+      return;
+    }
     const uids = Object.keys(src).filter(u => T.qIndex[u]);
     let h = `<a class="back" href="#/practice">← Luyện tập</a><h2>${isW ? '📕 Sổ lỗi sai' : '★ Câu đã đánh dấu'}</h2>`;
     if (!uids.length) { app.innerHTML = h + `<p class="muted">${isW ? 'Chưa có câu sai nào. Câu trả lời sai trong bài học, luyện tập và bài thi sẽ tự động được lưu vào đây.' : 'Bấm ★ cạnh câu hỏi để đánh dấu câu khó.'}</p>`; return; }
@@ -599,7 +607,10 @@
         if (s.perm && typeof s.perm === 'object') EX.perm = s.perm;
         if (s.left && EX.left) EX.left = s.left;
         if (s.sec && EX.secOf.includes(s.sec)) EX.sec = s.sec;
-        if (s.idx >= 0 && s.idx < EX.pages.length && EX.secOf[s.idx] === EX.sec) EX.idx = s.idx;
+        // Tìm trang theo nhóm câu đang làm (gid). Bản lưu cũ (trước khi Part 5 gộp 5 câu/trang) chỉ có idx = thứ tự nhóm câu.
+        const flat = EX.pages.flat(), gid = s.gid || (!s.pv && flat[s.idx] ? flat[s.idx].id : null);
+        const pi = gid ? EX.pages.findIndex(p => p.some(g => g.id === gid)) : (s.idx >= 0 && s.idx < EX.pages.length ? s.idx : -1);
+        if (pi >= 0 && EX.secOf[pi] === EX.sec) EX.idx = pi;
         else EX.idx = EX.secOf.indexOf(EX.sec);
         T.toast('Đã khôi phục bài đang làm dở.');
       }
@@ -631,7 +642,7 @@
     try {
       if (!EX) return;
       if (done) { localStorage.removeItem(EXKEY + '_' + EX.test.id); localStorage.removeItem(EXKEY); return; }
-      localStorage.setItem(EXKEY + '_' + EX.test.id, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, sec: EX.sec, left: EX.left, ends: EX.ends || {}, perm: EX.perm, real: !!EX.real, at: Date.now() }));
+      localStorage.setItem(EXKEY + '_' + EX.test.id, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, gid: EX.pages[EX.idx][0].id, pv: 2, sec: EX.sec, left: EX.left, ends: EX.ends || {}, perm: EX.perm, real: !!EX.real, at: Date.now() }));
     } catch (e) {}
   }
   function loadSavedExam(id) {
@@ -712,6 +723,8 @@
     const tick = () => {
       if (!EX) return stopTimer();
       const s = EX.sec;
+      // Thi như thật: Listening theo nhịp audio như đề thật (không đếm giờ, tránh cắt mất các câu cuối khi audio dài hơn 45 phút)
+      if (EX.real && s === 'L') { const el = $('#timer'); if (el) { el.textContent = '🎧 theo audio'; el.classList.remove('warn'); } return; }
       if (!EX.ends[s]) { EX.ends[s] = Date.now() + EX.left[s] * 1000; saveExam(); }
       EX.left[s] = Math.max(0, Math.round((EX.ends[s] - Date.now()) / 1000));
       const el = $('#timer'); if (el) { el.textContent = fmtT(EX.left[s]); el.classList.toggle('warn', EX.left[s] < 60); }
@@ -729,7 +742,10 @@
     const t = ex.test;
     const r = { id: t.id, kind: t.kind, title: t.title, date: new Date().toISOString(), parts: {}, L: { c: 0, n: 0 }, R: { c: 0, n: 0 }, tags: {}, ans: ex.ans };
     // Chỉ lần làm ĐẦU TIÊN của một đề mới được tính vào thống kê theo Part / nhãn (làm lại đề đã thuộc sẽ làm sai lệch điểm yếu)
-    const firstTry = !D.history.some(h => h.id === t.id);
+    // (lịch sử chỉ giữ 60 lần → ghi riêng danh sách đề đã làm trong D.taken)
+    D.taken = D.taken || {};
+    const firstTry = !D.taken[t.id] && !D.history.some(h => h.id === t.id);
+    D.taken[t.id] = 1;
     ex.pages.forEach((pg, pi) => pg.forEach(g => g.qs.forEach(q => {
       const ok = ex.ans[q.uid] === q.a, sec = ex.secOf[pi], pk = g.p || 0;
       r[sec].n++; if (ok) r[sec].c++;
@@ -892,6 +908,7 @@
     d.tagStats = mapObj(o.tagStats, cn);
     d.wrong = mapObj(o.wrong, x => ({ tag: str(obj(x).tag, 40), d: day(obj(x).d) || T.today(), n: num(obj(x).n, 0, 1000, 1) }));
     d.flags = mapObj(o.flags, x => day(x) || T.today());
+    d.taken = mapObj(o.taken, () => 1);
     d.streak = Math.round(num(o.streak, 0, 10000, 0));
     d.lastDay = day(o.lastDay);
     d.lastExport = day(o.lastExport);

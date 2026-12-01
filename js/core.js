@@ -71,8 +71,10 @@
     const x = T.LAZY && T.LAZY[id]; if (!x) return Promise.reject(new Error('no test ' + id));
     if (x._p) return x._p;
     const me = document.querySelector('script[src*="js/core.js"]'), q = me && me.getAttribute('src').indexOf('?') >= 0 ? '?' + me.getAttribute('src').split('?')[1] : '';
-    x._p = x.files.reduce((p, f) => p.then(() => new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = f + q; s.onload = res; s.onerror = () => rej(new Error('load ' + f)); document.head.appendChild(s);
+    // Tải lỗi giữa chừng rồi thử lại: bỏ qua file đã nạp xong (tránh đăng ký trùng nhóm câu)
+    x.done = x.done || {};
+    x._p = x.files.reduce((p, f) => p.then(() => x.done[f] ? null : new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = f + q; s.onload = () => { x.done[f] = 1; res(); }; s.onerror = () => rej(new Error('load ' + f)); document.head.appendChild(s);
     })), Promise.resolve()).then(() => { if (!T.tests[id]) throw new Error('test missing after load'); }, e => { x._p = null; throw e; });
     return x._p;
   };
