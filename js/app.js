@@ -202,8 +202,9 @@
     if (g.script) return g.script.map(x => ({ r: x[0], t: x[1] }));
     const q = g.qs[0], ord = (perm && q && perm[q.uid]) || (q ? q.c.map((_, j) => j) : []);
     // Như đề thật: nghỉ ~1,5 giây giữa câu hỏi và từng lựa chọn
-    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]), gap: 1500 }));
-    if (g.p === 2) return [{ r: 'W', t: q.say, gap: 1200 }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]), gap: 1500 })));
+    // k / let: mã mp3 của lựa chọn (đọc riêng chữ cái vì thứ tự lựa chọn được xáo)
+    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('N', q.c[j]), let: L[k], gap: 1500 }));
+    if (g.p === 2) return [{ r: 'W', t: q.say, gap: 1200 }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]), k: T.speech.key('M', q.c[j]), let: L[k], gap: 1500 })));
     if (q && q.say) return [{ r: 'W', t: q.say }];
     return null;
   }
@@ -328,9 +329,10 @@
   function dictPool(kind) {
     const out = [], seen = new Set(), st = Math.max(1, D.stage || 1);
     const add = (t, r) => {
+      const k = T.speech.key(r || 'N', t); // mã mp3 theo chữ gốc
       t = strip(t).replace(/\s+/g, ' ').trim(); const n = t.split(' ').length;
       if (n < 4 || n > 26 || seen.has(t) || /___|\(\d\)/.test(t)) return;
-      seen.add(t); out.push({ t, r: r || 'N' });
+      seen.add(t); out.push({ t, r: r || 'N', k });
     };
     const ok = g => !g.dyn && !g.inTest && (g.lvl || 1) <= st;
     if (kind === 'short') {
@@ -389,7 +391,7 @@
       <textarea id="dinp" class="search" rows="3" placeholder="Gõ lại câu bạn nghe được…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
       <div id="dres"></div>
       <div class="navrow"><button class="btn ghost" data-act="dshow">Xem đáp án</button><button class="btn primary" data-act="dcheck">Kiểm tra</button></div></div>`;
-    T.speech.speak([{ r: it.r, t: it.t }]);
+    T.speech.speak([{ r: it.r, t: it.t, k: it.k }]);
     const ta = $('#dinp'); ta.focus();
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ACT[s.done ? 'dnext' : 'dcheck'](); } });
     s.done = false;
@@ -648,7 +650,7 @@
   function questionItems(g) {
     if (g.p !== 3 && g.p !== 4) return [];
     const pi = EX ? EX.pages.findIndex(p => p.includes(g)) : -1, n = pi >= 0 ? EX.num[pi] : 1;
-    return g.qs.map((q, i) => ({ r: 'N', t: 'Question ' + (n + i) + '. ' + strip(q.q).replace(/[“”]/g, '"'), gap: 900 }));
+    return g.qs.map((q, i) => ({ r: 'N', t: 'Question ' + (n + i) + '. ' + strip(q.q).replace(/[“”]/g, '"'), k: T.speech.key('Q', q.q), num: n + i, gap: 900 }));
   }
   function runAuto() {
     clearAuto();
@@ -835,7 +837,8 @@
       <section class="card">
         <label class="row-item sw"><span>🌙 Chế độ tối</span><input type="checkbox" id="dark" ${D.settings.dark ? 'checked' : ''}></label>
         <div class="row-item" style="display:block"><div>🔊 Tốc độ đọc khi luyện: <b id="ratev">${D.settings.rate}×</b> <span class="small muted">(khi thi luôn đọc 1.0× như đề thật)</span></div><input type="range" id="rate" min="0.6" max="1.3" step="0.1" value="${D.settings.rate}">
-        <button class="btn sm" data-act="testvoice">Thử giọng hội thoại</button> <span class="small muted">${T.speech.ok ? T.speech.voices.length + ' giọng tiếng Anh' : 'Trình duyệt không hỗ trợ đọc'}</span></div>
+        <div style="margin:8px 0"><label><input type="checkbox" id="mp3" ${D.settings.voice === 'browser' ? '' : 'checked'}> 🎧 Dùng audio tạo sẵn (giọng Mỹ, Anh, Úc, Canada – khuyên dùng)</label><div class="small muted">Bỏ chọn để dùng giọng đọc của trình duyệt (không cần mạng). Câu chưa có audio luôn dùng giọng trình duyệt.</div></div>
+        <button class="btn sm" data-act="testvoice">Thử giọng trình duyệt</button> <span class="small muted">${T.speech.ok ? T.speech.voices.length + ' giọng tiếng Anh' : 'Trình duyệt không hỗ trợ đọc'}</span></div>
       </section>
       <section class="card"><h3>Dữ liệu học tập</h3><p class="small muted">Tiến độ được lưu trên trình duyệt này. Xuất file để sao lưu hoặc chuyển sang máy khác.</p>
         <button class="btn" data-act="export">⬇️ Xuất dữ liệu (JSON)</button> <button class="btn" data-act="copydata">📋 Sao chép dữ liệu</button> <button class="btn" data-act="import">⬆️ Nhập dữ liệu</button>
@@ -845,6 +848,7 @@
       </section>
       <p class="small muted center">Giai đoạn hiện tại: ${D.stage} · Điểm hiển thị là ước lượng, không phải điểm chính thức của ETS.</p>`;
     $('#dark').addEventListener('change', e => { D.settings.dark = e.target.checked; document.documentElement.classList.toggle('dark', D.settings.dark); T.save(); });
+    $('#mp3').addEventListener('change', e => { D.settings.voice = e.target.checked ? 'mp3' : 'browser'; T.save(); });
     $('#rate').addEventListener('input', e => { D.settings.rate = +e.target.value; $('#ratev').textContent = D.settings.rate + '×'; T.save(); });
     $('#impf').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return;
@@ -893,7 +897,7 @@
     d.lastExport = day(o.lastExport);
     if (o.dict) d.dict = { n: num(obj(o.dict).n, 0, 1e6, 0), ok: num(obj(o.dict).ok, 0, 1e7, 0), total: num(obj(o.dict).total, 0, 1e7, 0) };
     const s = obj(o.settings);
-    d.settings = { dark: !!s.dark, rate: num(s.rate, 0.6, 1.3, 1) };
+    d.settings = { dark: !!s.dark, rate: num(s.rate, 0.6, 1.3, 1), voice: s.voice === 'browser' ? 'browser' : 'mp3' };
     d.history = (Array.isArray(o.history) ? o.history : []).slice(-60).filter(r => r && typeof r === 'object').map(r => {
       const h = { id: str(r.id, 60), kind: str(r.kind, 20), title: str(r.title, 120), date: isNaN(Date.parse(r.date)) ? new Date().toISOString() : new Date(r.date).toISOString(),
         parts: mapObj(r.parts, cn), L: cn(r.L), R: cn(r.R), tags: mapObj(r.tags, x => num(x, 0, 1000, 0)),
@@ -937,7 +941,7 @@
       const pq = $(`#palette .pq[data-uid="${CSS.escape(u)}"]`); if (pq) pq.classList.toggle('fl', !!D.flags[u]);
     },
     finish(b) { finishLesson(b.dataset.id); },
-    dplay(b) { if (DS) { const it = DS.q[DS.i]; T.speech.speak([{ r: it.r, t: it.t }], { rate: b && b.dataset.slow ? 0.7 : 1 }); } },
+    dplay(b) { if (DS) { const it = DS.q[DS.i]; T.speech.speak([{ r: it.r, t: it.t, k: it.k }], { rate: b && b.dataset.slow ? 0.7 : 1 }); } },
     dcheck() { if (DS) dictCheck(false); },
     dshow() { if (DS) dictCheck(true); },
     dnext() { if (DS) { DS.i++; drawDict(); } },

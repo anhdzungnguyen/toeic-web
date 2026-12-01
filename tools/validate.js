@@ -61,6 +61,22 @@ T.tests.mini1.groups.forEach(g => g.qs.forEach(q => { if (pl.has(key(q)) && !/^\
 Object.values(T.groups).forEach(g => { if (g.p === 1 && !g.svg) errs.push('Part 1 thiếu hình (svg): ' + g.id); });
 // Từ vựng nên có chủ đề để lọc ở trang Từ vựng (từ trong bài học: thêm vào data/vocab-topics.js)
 { const nt = Object.values(T.vocab).filter(v => !v.topic).map(v => v.w); if (nt.length) warnsOnly.push(nt.length + ' từ chưa có chủ đề: ' + nt.slice(0, 15).join(', ') + (nt.length > 15 ? '…' : '')); }
+// Câu nghe chưa có mp3 (sửa/thêm câu mà chưa chạy node tools/make-audio.js) → app đọc bằng giọng trình duyệt
+if (T.AUDIO) {
+  const have = new Set(String(T.AUDIO).split(' ').map(x => x.split(':')[0]));
+  const key = (r, t) => { let h = 0x811c9dc5; const s = r + '|' + t; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+  const miss = new Set();
+  Object.values(T.groups).forEach(g => {
+    if (g.dyn) return; const q = g.qs[0], ks = [];
+    if (g.script) g.script.forEach(x => ks.push(key(x[0], x[1])));
+    else if (g.p === 1) q.c.forEach(c => ks.push(key('N', c)));
+    else if (g.p === 2) { ks.push(key('W', q.say)); q.c.forEach(c => ks.push(key('M', c))); }
+    else if (q && q.say) ks.push(key('W', q.say));
+    if (g.p === 3 || g.p === 4) g.qs.forEach(x => ks.push(key('Q', x.q)));
+    if (ks.some(k => !have.has(k))) miss.add(g.id);
+  });
+  if (miss.size) warnsOnly.push(miss.size + ' nhóm câu nghe chưa có mp3 (chạy node tools/make-audio.js .): ' + [...miss].slice(0, 10).join(', ') + (miss.size > 10 ? '…' : ''));
+}
 const ls = Object.values(T.lessons);
 console.log('Bài học:', ls.length, '· Từ vựng:', Object.keys(T.vocab).length, '· Nhóm câu:', Object.keys(T.groups).length, '· Câu hỏi:', Object.keys(T.qIndex).length);
 console.log('Phân bố đáp án:', JSON.stringify(Object.values(T.qIndex).reduce((m, x) => { const a = 'ABCD'[x.g.qs[x.i].a]; m[a] = (m[a] || 0) + 1; return m; }, {})));

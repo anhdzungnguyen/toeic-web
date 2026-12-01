@@ -25,7 +25,7 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 ---
 
 ## 2. HẠN CHẾ CÒN LẠI & VIỆC CÓ THỂ LÀM TIẾP
-1. **Audio:** vẫn là giọng đọc của trình duyệt (phụ thuộc máy, ít giọng Anh/Úc/Canada; trên iPhone chưa thử máy thật). Hướng tốt nhất: tạo sẵn mp3 nhiều giọng (TTS neural) cho từng nhóm câu, phát bằng thẻ `<audio>` (`playbackRate` chính xác trên mọi máy).
+1. **Audio:** phần nghe đã có mp3 tạo sẵn bằng giọng neural Microsoft (Mỹ, Anh, Úc, Canada; thư mục `audio/`, danh sách `data/audio-map.js`). Sửa/thêm câu nghe thì chạy lại `node tools/make-audio.js .` (lần đầu: `cd tools && npm install`) – chỉ tạo đoạn còn thiếu; validate.js báo nhóm chưa có mp3. Câu chưa có mp3 (và phát âm từ vựng) vẫn dùng giọng trình duyệt; người học có thể tắt mp3 trong Cài đặt. Chưa thử trên iPhone thật.
 2. **Lưu tiến độ:** chỉ ở localStorage của từng trình duyệt; đã xin `navigator.storage.persist()` và nhắc xuất file sau 14 ngày. Đồng bộ thật cần đăng nhập + server (Supabase/Firebase).
 3. **Hình Part 1:** là hình vẽ nét đơn giản (js/scenes.js), chưa phải ảnh thật.
 4. **Nội dung:** GĐ3–5 mỗi giai đoạn 6 bài (GĐ1–2 có 23–25 bài); ngoài đề thi, Part 3 mới có 22 nhóm và Part 4 có 15 nhóm luyện (Part 5 có 625); mới có 2 đề full. Có thể thêm: đề full3+, bài GĐ3–5, chế độ luyện họ từ (word family) cho Part 5, công cụ luyện tốc độ Part 5/7, chế độ shadowing.
