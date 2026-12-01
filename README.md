@@ -5,29 +5,31 @@ Dữ liệu là các file `.js` nạp bằng thẻ `<script>` (không dùng fetc
 
 ---
 
-## 1. TRẠNG THÁI HIỆN TẠI (cập nhật 2026-11-30)
+## 1. TRẠNG THÁI HIỆN TẠI (cập nhật 2026-12-01)
 
-**Địa chỉ:** web https://toeic-0-990.vercel.app · mã nguồn https://github.com/anhdzungnguyen/toeic-web (công khai). Deploy: `npx vercel deploy --prod` trong thư mục này (tài khoản Vercel của chủ dự án).
+**Địa chỉ:** web https://toeic-0-990.vercel.app · mã nguồn https://github.com/anhdzungnguyen/toeic-web (công khai). Deploy: **`node tools/deploy.js`** trong thư mục này – script tự chạy validate.js, tự đặt `?v=` mới (thời gian + mã commit) cho mọi thẻ script/link rồi chạy `npx vercel deploy --prod` (tài khoản Vercel của chủ dự án). `--dry` để chỉ đổi `?v=`.
 
 **Số liệu:** 66 bài học (GĐ1 23 · GĐ2 25 · GĐ3 6 · GĐ4 6 · GĐ5 6) · **3.560 từ vựng** (đều có chủ đề) · **1.988 câu hỏi** · 14 bài kiểm tra chặng · bài xếp lớp · 4 đề mini (bài thi chuyển giai đoạn GĐ1→2→3→4→5, cần 300/500/700/850) · **2 đề đầy đủ 200 câu** (full1, full2) · ngân hàng luyện theo Part (Part 5 có hơn 600 nhóm câu nhờ 320 câu luyện ngữ pháp `data/drills/`) · nghe chép chính tả · 32 hình SVG cho Part 1 (mọi câu Part 1 đều có hình).
+
+**Mới sau review lần 3 (2026-12-01):** giọng đọc Windows (David/Zira/Mark) được bù tốc độ (Chrome làm tròn rate theo thang SAPI nên 0.8–1.2 đều như nhau, 0.7 chỉ chậm ~10%) → nút 🐢 chậm thật; chế độ chậm ngắt ở dấu phẩy và nghỉ giữa các cụm; nghỉ 1,2–1,5 giây giữa câu hỏi và từng lựa chọn Part 1–2; người nói thứ hai (W2/M2) dùng giọng khác hoặc đổi cao độ; đọc tuần tự từng câu (dừng được ngay); quá 8 giây chưa phát thì hủy hàng đợi (không bị nghe 2 lần); khi thi luôn đọc 1.0×; câu đầu đọc ngay trong lần chạm (Safari). **Chế độ “Thi như thật”** cho đề có Listening: tự phát nối tiếp, đọc câu hỏi Part 3–4, ~8 giây/câu (Part 1–2 ~5 giây) rồi tự chuyển, không quay lại. Part 5 trong đề hiện 5 câu/trang. Thống kê theo Part/nhãn chỉ tính lần làm đầu tiên của mỗi đề. **Đề full nạp khi mở** (`data/tests/lazy.js`, `TOEIC.ensureTest`). Ngân hàng luyện thêm Part 3, 4, 6, 7 (`data/parts/bank-p3b.js`, `bank-p4b.js`, `bank-p67b.js`).
 
 **Tính năng:** lộ trình 5 giai đoạn mở khóa dần (bài học cần đúng ≥ 60% bài tập) · flashcard SRS · từ vựng lọc theo giai đoạn/chủ đề · luyện theo Part (hiện từng đợt 30 nhóm) · ngữ pháp theo 19 chủ đề · sổ lỗi sai & đánh dấu · thi có đồng hồ, tự lưu bài đang làm theo từng đề · xáo lựa chọn mỗi lần thi · bài thi chuyển giai đoạn chưa đạt phải chờ 24 giờ · thống kê điểm yếu theo nhãn · biểu đồ điểm · xuất/nhập tiến độ (file nhập được kiểm tra kiểu từng trường) · nhắc sao lưu sau 14 ngày · chế độ tối · giao diện điện thoại.
 
 **Đã sửa theo 2 lần review (2026-11-27, 2026-11-30):** id cố định cho mọi câu; mô tả tranh Part 1 không hiện khi thi (mọi câu Part 1 có hình); đồng hồ theo mốc kết thúc; trang chủ đề ngữ pháp và Sổ lỗi sai không chứa câu của đề thi; thang điểm bảng tra theo % đúng (mốc gần với bảng quy đổi không chính thức: 58% → L 285 / R 240, 79% → L 415 / R 355); audio thi chỉ tính “đã nghe” khi thực sự phát, dừng khi chuyển câu, Part 1–2 đọc A/B/C/D theo thứ tự hiển thị; SRS chỉ chấm khi đến hạn; sao lưu JSON hỏng; làm lại bài xếp lớp không đổi giai đoạn; cache: js/css/data `immutable` (URL có `?v=`), index.html `no-cache`.
 
 ### ⚠️ Lưu ý khi sửa dữ liệu
-- **Mỗi lần deploy phải tăng `?v=`** ở mọi thẻ script/link trong `index.html` (file js/css/data được cache 1 năm theo URL).
+- **Luôn deploy bằng `node tools/deploy.js`** (tự tăng `?v=`; file js/css/data được cache 1 năm theo URL). Đề full mới: thêm vào `data/tests/lazy.js`, KHÔNG thêm thẻ script vào index.html.
 - Đổi nội dung câu hỏi hoặc thêm/bớt nhóm câu **trong một đề đã có người làm** sẽ làm lệch phần “xem lại” của các lần thi cũ. Muốn sửa nhiều thì tạo đề mới với id mới.
 - Chạy `node tools/validate.js .` sau mỗi lần sửa dữ liệu; phải ra “Không có lỗi.”
 
 ---
 
 ## 2. HẠN CHẾ CÒN LẠI & VIỆC CÓ THỂ LÀM TIẾP
-1. **Audio:** đang dùng giọng đọc của trình duyệt (phụ thuộc máy, ít giọng Anh/Úc/Canada, Part 3–4 không đọc câu hỏi). Nên tạo sẵn mp3 nhiều giọng bằng TTS chất lượng cao cho từng nhóm câu.
+1. **Audio:** vẫn là giọng đọc của trình duyệt (phụ thuộc máy, ít giọng Anh/Úc/Canada; trên iPhone chưa thử máy thật). Hướng tốt nhất: tạo sẵn mp3 nhiều giọng (TTS neural) cho từng nhóm câu, phát bằng thẻ `<audio>` (`playbackRate` chính xác trên mọi máy).
 2. **Lưu tiến độ:** chỉ ở localStorage của từng trình duyệt; đã xin `navigator.storage.persist()` và nhắc xuất file sau 14 ngày. Đồng bộ thật cần đăng nhập + server (Supabase/Firebase).
 3. **Hình Part 1:** là hình vẽ nét đơn giản (js/scenes.js), chưa phải ảnh thật.
 4. **Nội dung:** GĐ3–5 mỗi giai đoạn 6 bài (GĐ1–2 có 23–25 bài); ngoài đề thi, Part 3 mới có 22 nhóm và Part 4 có 15 nhóm luyện (Part 5 có 625); mới có 2 đề full. Có thể thêm: đề full3+, bài GĐ3–5, chế độ luyện họ từ (word family) cho Part 5, công cụ luyện tốc độ Part 5/7, chế độ shadowing.
-5. **Tải trang:** toàn bộ dữ liệu (~2,5 MB, gồm cả 2 đề full) nạp ngay từ đầu; có thể tách để chỉ tải đề khi mở.
+5. **Tải trang:** đề full đã nạp khi mở; phần còn lại (~2 MB) vẫn nạp lúc mở trang – có thể gộp/nén file hoặc nạp ngân hàng luyện khi cần.
 6. **Kiểm thử:** `tools/e2e.py` (Python Playwright) chưa chạy lại sau các thay đổi lớn; các lần kiểm tra gần đây làm bằng validate.js + thử tay trên Chrome (cả cỡ điện thoại giả lập).
 7. Câu hỏi do AI soạn và đã được rà; vẫn nên có người giỏi tiếng Anh làm thử các đề để bắt lỗi sót.
 

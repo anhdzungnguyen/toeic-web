@@ -7,6 +7,7 @@ const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1].split('?
 const ctx = { console: { warn() {}, log() {} }, localStorage: { getItem: () => null, setItem() {} } };
 ctx.window = ctx; vm.createContext(ctx);
 for (const s of srcs) { const f = path.join(root, s); if (fs.existsSync(f)) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: s }); }
+for (const x of Object.values(ctx.TOEIC.LAZY || {})) for (const s of x.files || []) { const f = path.join(root, s); if (fs.existsSync(f)) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: s }); }
 const V = Object.values(ctx.TOEIC.vocab);
 if (process.argv.includes('--topic')) {
   const by = {}; V.forEach(v => (by[v.topic || '(không)'] = by[v.topic || '(không)'] || []).push(v.w));

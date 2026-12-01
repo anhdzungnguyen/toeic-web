@@ -12,8 +12,20 @@ for (const s of srcs) {
   if (!fs.existsSync(f)) { console.log('THIẾU FILE:', s); process.exitCode = 1; continue; }
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: s });
 }
+// Đề nạp khi cần (data/tests/lazy.js) – nạp luôn để kiểm tra
+const lazyErr = [];
+for (const [id, x] of Object.entries(ctx.TOEIC.LAZY || {})) {
+  for (const s of x.files || []) {
+    const f = path.join(root, s);
+    if (!fs.existsSync(f)) { console.log('THIẾU FILE (đề nạp sau):', s); process.exitCode = 1; continue; }
+    vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: s });
+  }
+  const t = ctx.TOEIC.tests[id];
+  if (!t) lazyErr.push('Đề nạp sau ' + id + ' không tạo ra TOEIC.addTest');
+  else { const n = t.groups.reduce((a, g) => a + g.qs.length, 0); if (n !== x.n) lazyErr.push('lazy.js ghi ' + id + ' có ' + x.n + ' câu nhưng thực tế ' + n + ' – cập nhật data/tests/lazy.js'); }
+}
 const T = ctx.TOEIC; T.load();
-const errs = [...warns], warnsOnly = [];
+const errs = [...warns, ...lazyErr], warnsOnly = [];
 const fmt = new Set(Object.keys(T.TAGS));
 for (const g of Object.values(T.groups)) {
   if (g.svg && !T.scenes[g.svg]) errs.push('Thiếu hình ' + g.svg + ' ở ' + g.id);

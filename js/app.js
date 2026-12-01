@@ -29,7 +29,7 @@
   const routes = { home, path, lesson, practice, grammar, dictation, review, vocab, flash, tests, exam: examIntro, run: examRun, result, stats, settings };
   function go(h) { if (location.hash === h) router(); else location.hash = h; }
   function router() {
-    T.speech.stop(); stopTimer();
+    T.speech.stop(); stopTimer(); clearAuto();
     const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/').map(decodeURIComponent);
     const name = parts[0];
     ctx = { mode: 'practice' };
@@ -201,8 +201,9 @@
   function audioItems(g, perm) {
     if (g.script) return g.script.map(x => ({ r: x[0], t: x[1] }));
     const q = g.qs[0], ord = (perm && q && perm[q.uid]) || (q ? q.c.map((_, j) => j) : []);
-    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]) }));
-    if (g.p === 2) return [{ r: 'W', t: q.say }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]) })));
+    // Như đề thật: nghỉ ~1,5 giây giữa câu hỏi và từng lựa chọn
+    if (g.p === 1) return ord.map((j, k) => ({ r: 'N', t: L[k] + '. ' + strip(q.c[j]), gap: 1500 }));
+    if (g.p === 2) return [{ r: 'W', t: q.say, gap: 1200 }].concat(ord.map((j, k) => ({ r: 'M', t: L[k] + '. ' + strip(q.c[j]), gap: 1500 })));
     if (q && q.say) return [{ r: 'W', t: q.say }];
     return null;
   }
@@ -211,7 +212,7 @@
     o = o || {}; const mode = o.mode || 'practice', ans = o.ans || {};
     const audio = audioItems(g), hide = (g.p === 1 || g.p === 2) && mode !== 'review';
     let h = `<div class="group ${hide ? 'hidetext' : ''}" data-g="${esc(g.id)}">`;
-    if (g.p) h += `<div class="ptag">Part ${g.p} · ${esc(T.FORMAT.parts[g.p].name)}</div>`;
+    if (g.p && !o.noTag) h += `<div class="ptag">Part ${g.p} · ${esc(T.FORMAT.parts[g.p].name)}</div>`;
     if (g.scene) {
       // Có hình SVG thì mô tả chữ sẽ lộ đáp án: ẩn khi thi, ẩn tới khi trả lời xong khi luyện
       const svg = g.svg && T.scenes[g.svg];
@@ -276,9 +277,13 @@
       if (EX.played[g.id]) return;
       const ex = EX; b.disabled = true; b.textContent = '⏳ Đang tải giọng đọc…';
       // Chỉ tính là “đã nghe” khi giọng đọc thực sự bắt đầu; lỗi trước khi phát thì cho bấm lại
-      T.speech.speak(items, {
+      T.speech.speak(ex.real ? items.concat(questionItems(g)) : items, {
+        exam: true, // khi thi luôn đọc 1.0×, bỏ qua tốc độ trong Cài đặt
         onstart: () => { ex.played[g.id] = 1; b.textContent = '🔊 Đang phát…'; if (EX === ex) saveExam(); },
-        onend: () => { if (ex.played[g.id]) b.textContent = '🔇 Đã phát'; else { b.disabled = false; b.textContent = '▶ Nghe (thử lại)'; } }
+        onend: () => {
+          if (ex.played[g.id]) { b.textContent = '🔇 Đã phát'; if (EX === ex && ex.real && ex.sec === 'L') runAuto(); }
+          else { b.disabled = false; b.textContent = '▶ Nghe (thử lại)'; }
+        }
       });
     } else T.speech.speak(items, { rate: b.dataset.slow ? 0.7 : 1 });
   }
@@ -508,6 +513,7 @@
 
   /* ================= Thi & kiểm tra ================= */
   function testInfo(t) {
+    if (t.lazy) return { n: t.n, nL: t.nL, nR: t.nR };
     const n = gs => gs.reduce((s, g) => s + g.qs.length, 0);
     return { n: n(t.groups), nL: n(t.groups.filter(g => audioItems(g))), nR: n(t.groups.filter(g => !audioItems(g))) };
   }
@@ -515,8 +521,15 @@
   function formatTable() {
     return `<table class="tbl"><tr><th>Part</th><th>Nội dung</th><th>Số câu</th></tr>${[1, 2, 3, 4, 5, 6, 7].map(p => `<tr><td>${p}</td><td>${T.FORMAT.parts[p].name}</td><td>${T.FORMAT.parts[p].n}</td></tr>`).join('')}</table><p class="small muted">Listening khoảng 45 phút (100 câu) · Reading 75 phút (100 câu) · Tổng 10–990 điểm.</p>`;
   }
+  // Đề nạp khi cần (đề đầy đủ 200 câu ~200 KB mỗi đề): chưa nạp thì hiện “Đang tải đề…”, nạp xong vẽ lại trang
+  function needTest(id) {
+    if (T.tests[id] || !T.LAZY || !T.LAZY[id]) return false;
+    app.innerHTML = '<p class="muted">⏳ Đang tải đề thi…</p>';
+    T.ensureTest(id).then(() => router(), () => { app.innerHTML = '<div class="card"><p>⚠️ Không tải được đề thi. Kiểm tra kết nối mạng rồi thử lại.</p><button class="btn primary" onclick="location.reload()">↻ Tải lại</button></div>'; });
+    return true;
+  }
   function tests() {
-    const all = Object.values(T.tests);
+    const all = Object.values(T.tests).concat(Object.entries(T.LAZY || {}).filter(([id]) => !T.tests[id]).map(([id, x]) => Object.assign({ id, lazy: true }, x)));
     const best = id => {
       const hs = D.history.filter(r => r.id === id); if (!hs.length) return '';
       const sc = hs[0].total != null;
@@ -529,6 +542,7 @@
       <div class="card"><h3>Lịch sử thi</h3>${sc.length ? lineChart(sc) : ''}${hist.length ? hist.map(([r, i]) => `<div class="row-item"><div>${esc(r.title)}<div class="small muted">${new Date(r.date).toLocaleString('vi-VN')}</div></div><a href="#/result/${i}"><b>${r.total != null ? r.total : Math.round(r.pct * 100) + '%'}</b> →</a></div>`).join('') : '<p class="muted">Chưa có lần thi nào.</p>'}</div>`;
   }
   function examIntro(id) {
+    if (needTest(id)) return;
     const t = T.tests[id]; if (!t) return notFound();
     const inf = testInfo(t), tm = t.timing, gate = gateOf(t);
     let h = `<a class="back" href="#/${D.onboarded ? 'tests' : ''}">← Quay lại</a><h2>${esc(t.title)}</h2><p class="muted">${KIND[t.kind] || ''}</p>`;
@@ -549,23 +563,37 @@
       ${gate ? `<li>Đây là bài thi chuyển giai đoạn: cần đạt <b>${gate.target}</b> điểm ước lượng.</li>` : ''}
       </ul>${t.desc ? `<p>${t.desc}</p>` : ''}
       <button class="btn ghost" data-speak="This is a sound check. Can you hear me clearly?">🔊 Thử loa</button>
-      <a class="btn primary" href="#/run/${id}">${resume ? '▶ Tiếp tục bài đang làm' : 'Bắt đầu làm bài'}</a></div>`;
+      ${resume ? `<a class="btn primary" href="#/run/${id}">▶ Tiếp tục bài đang làm</a>`
+        : inf.nL ? `<div class="grid2" style="margin-top:10px">
+            <a class="card" href="#/run/${id}/real"><b>🎧 Thi như thật</b><div class="small muted">Listening tự phát liên tục, đọc cả câu hỏi Part 3–4, mỗi câu có vài giây để chọn rồi tự chuyển, không quay lại được. Điểm sát thực tế nhất.</div></a>
+            <a class="card" href="#/run/${id}"><b>✍️ Chế độ luyện</b><div class="small muted">Tự bấm nghe từng nhóm (vẫn chỉ 1 lần), tự chuyển trang. Hợp khi mới làm quen đề.</div></a></div>`
+        : `<a class="btn primary" href="#/run/${id}">Bắt đầu làm bài</a>`}</div>`;
     app.innerHTML = h;
   }
-  function examRun(id) {
+  // Trang thi = mảng nhóm câu. Nghe: mỗi nhóm một trang. Part 5: gộp tối đa 5 câu liên tiếp một trang (luyện tốc độ ~20 giây/câu).
+  function buildPages(t) {
+    const L = t.groups.filter(g => audioItems(g)), R = t.groups.filter(g => !audioItems(g)), pages = L.map(g => [g]);
+    R.forEach(g => {
+      const last = pages[pages.length - 1];
+      if (g.p === 5 && g.qs.length === 1 && last && last[0].p === 5 && !audioItems(last[0]) && last.length < 5) last.push(g); else pages.push([g]);
+    });
+    return pages;
+  }
+  function examRun(id, mode) {
+    if (needTest(id)) return;
     const t = T.tests[id]; if (!t || !testInfo(t).n) return examIntro(id);
     if (!EX || EX.test !== t) {
       if (EX && EX.test !== t) saveExam(); // đề đang làm dở được lưu riêng, có thể quay lại sau
       const s = loadSavedExam(t.id);
       if (!s && gateWait(t)) return examIntro(id);
-      const pages = t.groups.filter(g => audioItems(g)).concat(t.groups.filter(g => !audioItems(g)));
-      let k = 1; const num = pages.map(g => { const s = k; k += g.qs.length; return s; });
-      EX = { test: t, pages, num, total: k - 1, secOf: pages.map(g => (audioItems(g) ? 'L' : 'R')), ans: {}, played: {}, idx: 0,
-        left: t.timing ? { L: t.timing.L || 0, R: t.timing.R || 0 } : null, perm: makePerm(pages) };
+      const pages = buildPages(t);
+      let k = 1; const num = pages.map(pg => { const s = k; pg.forEach(g => { k += g.qs.length; }); return s; });
+      EX = { test: t, pages, num, total: k - 1, secOf: pages.map(pg => (audioItems(pg[0]) ? 'L' : 'R')), ans: {}, played: {}, idx: 0,
+        left: t.timing ? { L: t.timing.L || 0, R: t.timing.R || 0 } : null, perm: makePerm(pages), real: mode === 'real' };
       EX.sec = EX.secOf[0];
       // Có bài đang làm dở của đề này (đã tải lại / đóng trang) → khôi phục
       if (s) {
-        Object.assign(EX, { ans: s.ans || {}, played: s.played || {}, ends: s.ends || {} });
+        Object.assign(EX, { ans: s.ans || {}, played: s.played || {}, ends: s.ends || {}, real: !!s.real });
         if (s.perm && typeof s.perm === 'object') EX.perm = s.perm;
         if (s.left && EX.left) EX.left = s.left;
         if (s.sec && EX.secOf.includes(s.sec)) EX.sec = s.sec;
@@ -580,10 +608,10 @@
   // Xáo thứ tự lựa chọn riêng cho mỗi lần thi (chống nhớ vị trí đáp án). Không xáo lựa chọn dạng số / [1]–[4] / IPA / keepOrder.
   function makePerm(pages) {
     const p = {};
-    pages.forEach(g => g.qs.forEach(q => {
+    pages.forEach(pg => pg.forEach(g => g.qs.forEach(q => {
       const n = q.c.length, id = q.c.map((_, j) => j);
       p[q.uid] = g.keepOrder || n < 3 || q.c.every(T.isNumChoice) || q.c.every(x => /^\/.+\/$/.test(x)) ? id : shuffle(id);
-    }));
+    })));
     return p;
   }
   // Bài thi chuyển giai đoạn: chưa đạt thì phải chờ 24 giờ mới thi lại. Trả về chuỗi thời gian còn lại, hoặc ''.
@@ -601,7 +629,7 @@
     try {
       if (!EX) return;
       if (done) { localStorage.removeItem(EXKEY + '_' + EX.test.id); localStorage.removeItem(EXKEY); return; }
-      localStorage.setItem(EXKEY + '_' + EX.test.id, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, sec: EX.sec, left: EX.left, ends: EX.ends || {}, perm: EX.perm, at: Date.now() }));
+      localStorage.setItem(EXKEY + '_' + EX.test.id, JSON.stringify({ id: EX.test.id, ans: EX.ans, played: EX.played, idx: EX.idx, sec: EX.sec, left: EX.left, ends: EX.ends || {}, perm: EX.perm, real: !!EX.real, at: Date.now() }));
     } catch (e) {}
   }
   function loadSavedExam(id) {
@@ -612,16 +640,64 @@
     } catch (e) { return null; }
   }
   function locked(pi) { return EX.secOf[pi] !== EX.sec; }
+
+  /* ---- Chế độ thi thật cho Listening: tự phát, đọc câu hỏi Part 3–4, đếm giờ trả lời rồi tự chuyển ---- */
+  let autoT = null;
+  function clearAuto() { if (autoT) clearInterval(autoT); autoT = null; }
+  // Đề thật đọc câu hỏi Part 3–4 sau đoạn hội thoại / bài nói
+  function questionItems(g) {
+    if (g.p !== 3 && g.p !== 4) return [];
+    const pi = EX ? EX.pages.findIndex(p => p.includes(g)) : -1, n = pi >= 0 ? EX.num[pi] : 1;
+    return g.qs.map((q, i) => ({ r: 'N', t: 'Question ' + (n + i) + '. ' + strip(q.q).replace(/[“”]/g, '"'), gap: 900 }));
+  }
+  function runAuto() {
+    clearAuto();
+    const ex = EX, g = ex && ex.pages[ex.idx][0]; if (!g) return;
+    const wait = g.p === 3 || g.p === 4 ? 8 * g.qs.length : 5; // ~8 giây mỗi câu Part 3–4, ~5 giây Part 1–2
+    const note = () => $('#autonote');
+    const countdown = () => {
+      let s = wait;
+      const tick = () => {
+        if (EX !== ex || !ex.real || ex.sec !== 'L') return clearAuto();
+        const el = note(); if (el) el.textContent = `⏳ Còn ${s} giây để chọn đáp án, sau đó tự chuyển sang nhóm tiếp theo.`;
+        if (s-- <= 0) { clearAuto(); autoNext(); }
+      };
+      tick(); autoT = setInterval(tick, 1000);
+    };
+    if (ex.played[g.id]) return countdown();
+    const b = $('[data-play]');
+    if (b) { b.disabled = true; b.textContent = '⏳ Đang tải giọng đọc…'; }
+    T.speech.speak(audioItems(g, ex.perm).concat(questionItems(g)), {
+      exam: true,
+      onstart: () => { ex.played[g.id] = 1; if (b) b.textContent = '🔊 Đang phát…'; if (EX === ex) saveExam(); },
+      onend: () => {
+        if (EX !== ex) return;
+        if (ex.played[g.id]) { if (b) b.textContent = '🔇 Đã phát'; countdown(); }
+        else { if (b) { b.disabled = false; b.textContent = '▶ Nghe (thử lại)'; } const el = note(); if (el) el.textContent = '⚠️ Trình duyệt chưa phát được giọng đọc. Bấm “Nghe” để thử lại.'; }
+      }
+    });
+  }
+  function autoNext() {
+    if (!EX) return;
+    if (EX.idx >= EX.pages.length - 1) return submitExam();
+    if (EX.secOf[EX.idx + 1] !== EX.sec) { T.toast('Hết phần Listening – chuyển sang Reading'); EX.sec = EX.secOf[EX.idx + 1]; }
+    EX.idx++; renderExam();
+  }
   function renderExam() {
-    T.speech.stop(); // sang nhóm câu khác thì dừng đoạn nghe đang phát
-    const ex = EX, g = ex.pages[ex.idx], last = ex.idx === ex.pages.length - 1;
-    const pal = ex.pages.map((pg, pi) => pg.qs.map((q, i) => `<button class="pq ${ex.ans[q.uid] != null ? 'done' : ''} ${pi === ex.idx ? 'cur' : ''} ${D.flags[q.uid] ? 'fl' : ''}" data-act="jump" data-p="${pi}" data-uid="${esc(q.uid)}" ${locked(pi) ? 'disabled' : ''}>${ex.num[pi] + i}</button>`).join('')).join('');
-    app.innerHTML = `<div class="exambar"><div><b>${esc(ex.test.title)}</b><div class="small muted">${ex.sec === 'L' ? '🎧 Listening' : '📖 Reading'}</div></div>${ex.left ? `<div class="timer" id="timer">${fmtT(ex.left[ex.sec])}</div>` : ''}<button class="btn sm danger" data-act="submit">Nộp bài</button></div>
+    T.speech.stop(); clearAuto(); // sang nhóm câu khác thì dừng đoạn nghe đang phát
+    const ex = EX, pg = ex.pages[ex.idx], last = ex.idx === ex.pages.length - 1;
+    const auto = ex.real && ex.sec === 'L'; // thi thật: Listening tự chạy, không tự chuyển / quay lại
+    const pal = ex.pages.map((p, pi) => p.flatMap(g => g.qs).map((q, i) => `<button class="pq ${ex.ans[q.uid] != null ? 'done' : ''} ${pi === ex.idx ? 'cur' : ''} ${D.flags[q.uid] ? 'fl' : ''}" data-act="jump" data-p="${pi}" data-uid="${esc(q.uid)}" ${locked(pi) || auto ? 'disabled' : ''}>${ex.num[pi] + i}</button>`).join('')).join('');
+    let n0 = ex.num[ex.idx];
+    const body = pg.map((g, gi) => { const h = groupHTML(g, { mode: 'exam', ans: ex.ans, num: n0, played: ex.played, perm: ex.perm, noTag: gi > 0 }); n0 += g.qs.length; return h; }).join('<hr class="qsep">');
+    app.innerHTML = `<div class="exambar"><div><b>${esc(ex.test.title)}</b><div class="small muted">${ex.sec === 'L' ? '🎧 Listening' : '📖 Reading'}${auto ? ' · thi thật' : ''}</div></div>${ex.left ? `<div class="timer" id="timer">${fmtT(ex.left[ex.sec])}</div>` : ''}<button class="btn sm danger" data-act="submit">Nộp bài</button></div>
       <details class="palette-wrap"><summary>Danh sách câu (${Object.keys(ex.ans).length}/${ex.total})</summary><div class="palette" id="palette">${pal}</div></details>
-      <div class="card">${groupHTML(g, { mode: 'exam', ans: ex.ans, num: ex.num[ex.idx], played: ex.played, perm: ex.perm })}</div>
-      <div class="navrow"><button class="btn" data-act="prev" ${ex.idx === 0 || locked(ex.idx - 1) ? 'disabled' : ''}>← Trước</button><button class="btn primary" data-act="next">${last ? 'Nộp bài' : 'Tiếp →'}</button></div>`;
+      <div class="card">${body}</div>
+      ${auto ? '<div class="note" id="autonote">🎧 Chế độ thi thật: đoạn nghe tự phát, sau đó có vài giây để chọn đáp án rồi tự chuyển sang nhóm tiếp theo.</div>'
+        : `<div class="navrow"><button class="btn" data-act="prev" ${ex.idx === 0 || locked(ex.idx - 1) ? 'disabled' : ''}>← Trước</button><button class="btn primary" data-act="next">${last ? 'Nộp bài' : 'Tiếp →'}</button></div>`}`;
     window.scrollTo(0, 0);
     saveExam();
+    if (auto) runAuto();
   }
   function updatePalette() {
     $$('#palette .pq').forEach(b => b.classList.toggle('done', EX.ans[b.dataset.uid] != null));
@@ -650,14 +726,16 @@
     saveExam(true); const ex = EX; EX = null; ctx = { mode: 'practice' };
     const t = ex.test;
     const r = { id: t.id, kind: t.kind, title: t.title, date: new Date().toISOString(), parts: {}, L: { c: 0, n: 0 }, R: { c: 0, n: 0 }, tags: {}, ans: ex.ans };
-    ex.pages.forEach((g, pi) => g.qs.forEach(q => {
+    // Chỉ lần làm ĐẦU TIÊN của một đề mới được tính vào thống kê theo Part / nhãn (làm lại đề đã thuộc sẽ làm sai lệch điểm yếu)
+    const firstTry = !D.history.some(h => h.id === t.id);
+    ex.pages.forEach((pg, pi) => pg.forEach(g => g.qs.forEach(q => {
       const ok = ex.ans[q.uid] === q.a, sec = ex.secOf[pi], pk = g.p || 0;
       r[sec].n++; if (ok) r[sec].c++;
       const pp = r.parts[pk] = r.parts[pk] || { c: 0, n: 0 }; pp.n++; if (ok) pp.c++;
-      if (!ok) { const tg = q.t || T.defTag(g); r.tags[tg] = (r.tags[tg] || 0) + 1;
-      }
-      T.record(q.uid, ok, true);
-    }));
+      if (!ok) { const tg = q.t || T.defTag(g); r.tags[tg] = (r.tags[tg] || 0) + 1; }
+      if (firstTry) T.record(q.uid, ok, true);
+    })));
+    if (ex.real) r.real = true;
     const c = r.L.c + r.R.c, n = r.L.n + r.R.n;
     r.pct = n ? c / n : 0;
     if (t.kind !== 'checkpoint') {
@@ -693,6 +771,7 @@
   /* ================= Kết quả ================= */
   function result(i) {
     const r = D.history[+i]; if (!r) return notFound();
+    if (needTest(r.id)) return; // xem lại câu sai của đề nạp khi cần
     const t = T.tests[r.id], n = r.L.n + r.R.n, c = r.L.c + r.R.c;
     const parts = Object.entries(r.parts).filter(([, v]) => v.n);
     const weak = parts.filter(([k]) => +k).sort((a, b) => a[1].c / a[1].n - b[1].c / b[1].n)[0];
@@ -755,7 +834,7 @@
       ${!T.storageOK ? '<p class="note bad">⚠️ Trình duyệt đang chặn lưu trữ (có thể do chế độ ẩn danh). Hãy xuất dữ liệu thường xuyên.</p>' : ''}
       <section class="card">
         <label class="row-item sw"><span>🌙 Chế độ tối</span><input type="checkbox" id="dark" ${D.settings.dark ? 'checked' : ''}></label>
-        <div class="row-item" style="display:block"><div>🔊 Tốc độ đọc: <b id="ratev">${D.settings.rate}×</b></div><input type="range" id="rate" min="0.6" max="1.3" step="0.1" value="${D.settings.rate}">
+        <div class="row-item" style="display:block"><div>🔊 Tốc độ đọc khi luyện: <b id="ratev">${D.settings.rate}×</b> <span class="small muted">(khi thi luôn đọc 1.0× như đề thật)</span></div><input type="range" id="rate" min="0.6" max="1.3" step="0.1" value="${D.settings.rate}">
         <button class="btn sm" data-act="testvoice">Thử giọng hội thoại</button> <span class="small muted">${T.speech.ok ? T.speech.voices.length + ' giọng tiếng Anh' : 'Trình duyệt không hỗ trợ đọc'}</span></div>
       </section>
       <section class="card"><h3>Dữ liệu học tập</h3><p class="small muted">Tiến độ được lưu trên trình duyệt này. Xuất file để sao lưu hoặc chuyển sang máy khác.</p>
@@ -814,7 +893,7 @@
     d.lastExport = day(o.lastExport);
     if (o.dict) d.dict = { n: num(obj(o.dict).n, 0, 1e6, 0), ok: num(obj(o.dict).ok, 0, 1e7, 0), total: num(obj(o.dict).total, 0, 1e7, 0) };
     const s = obj(o.settings);
-    d.settings = { dark: !!s.dark, rate: num(s.rate, 0.5, 1.5, 1) };
+    d.settings = { dark: !!s.dark, rate: num(s.rate, 0.6, 1.3, 1) };
     d.history = (Array.isArray(o.history) ? o.history : []).slice(-60).filter(r => r && typeof r === 'object').map(r => {
       const h = { id: str(r.id, 60), kind: str(r.kind, 20), title: str(r.title, 120), date: isNaN(Date.parse(r.date)) ? new Date().toISOString() : new Date(r.date).toISOString(),
         parts: mapObj(r.parts, cn), L: cn(r.L), R: cn(r.R), tags: mapObj(r.tags, x => num(x, 0, 1000, 0)),

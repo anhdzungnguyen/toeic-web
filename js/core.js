@@ -64,6 +64,18 @@
   T.addPractice = function (part, list) {
     list.forEach(g => { g.p = g.p || part; T.practice[part].push(T.reg(g, g.id || ('pr' + part + '-' + T.practice[part].length))); });
   };
+  // Đề nạp khi cần: TOEIC.LAZY[id] = { title, kind, n, nL, nR, timing, files: [...] } (khai báo ở data/tests/lazy.js).
+  // Nạp tuần tự từng file (file ghép đề nằm cuối), dùng cùng ?v= với core.js để không lẫn phiên bản.
+  T.ensureTest = function (id) {
+    if (T.tests[id]) return Promise.resolve();
+    const x = T.LAZY && T.LAZY[id]; if (!x) return Promise.reject(new Error('no test ' + id));
+    if (x._p) return x._p;
+    const me = document.querySelector('script[src*="js/core.js"]'), q = me && me.getAttribute('src').indexOf('?') >= 0 ? '?' + me.getAttribute('src').split('?')[1] : '';
+    x._p = x.files.reduce((p, f) => p.then(() => new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = f + q; s.onload = res; s.onerror = () => rej(new Error('load ' + f)); document.head.appendChild(s);
+    })), Promise.resolve()).then(() => { if (!T.tests[id]) throw new Error('test missing after load'); }, e => { x._p = null; throw e; });
+    return x._p;
+  };
   T.stageLessons = function (sid) {
     const s = T.stages[sid];
     const ui = u => (s ? s.units.findIndex(x => x.id === u) : 0);

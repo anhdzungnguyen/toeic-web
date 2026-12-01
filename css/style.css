@@ -297,3 +297,6 @@ code{font-size:.85em;background:var(--bg2);padding:1px 5px;border-radius:5px}
 .dk-ok{color:var(--ok);font-weight:600}
 .dk-miss{color:var(--bad);font-weight:700;text-decoration:underline wavy;text-underline-offset:4px}
 .exp s{color:var(--muted)}
+
+/* Trang thi nhiều câu (Part 5) */
+.qsep{border:0;border-top:1px dashed var(--line);margin:18px 0}
