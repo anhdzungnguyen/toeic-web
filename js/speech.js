@@ -63,6 +63,9 @@
     out.push(k + '-' + v); return out;
   };
   S.mp3On = () => !(T.D && T.D.settings && T.D.settings.voice === 'browser') && !!T.AUDIO && typeof Audio !== 'undefined';
+  // Câu thử loa / thử giọng: có mp3 riêng (tools/make-audio.js đọc danh sách này) – bấm thử loa cũng mở khóa audio trên iPhone
+  S.checks = [{ r: 'N', t: 'Hello! Welcome to your TOEIC course.' }, { r: 'N', t: 'This is a sound check. Can you hear me clearly?' },
+    { r: 'W', t: 'Excuse me, where is the meeting room?' }, { r: 'M', t: "It's on the third floor, next to the elevator." }, { r: 'N', t: 'Thank you for listening.' }];
 
   S.speak = function (items, opt) {
     opt = opt || {};
@@ -91,7 +94,8 @@
         if (i >= list.length) { stopDog(); return end(); }
         const it = list[i++];
         last = Date.now();
-        au.onplaying = () => { last = Date.now(); if (!started) { started = true; if (opt.onstart) opt.onstart(); } };
+        // S.unlocked: thẻ audio đã phát được 1 lần (iPhone cho các đoạn sau tự phát)
+        au.onplaying = () => { last = Date.now(); S.unlocked = true; if (!started) { started = true; if (opt.onstart) opt.onstart(); } };
         au.ontimeupdate = () => { last = Date.now(); };
         au.onended = () => { if (tok === S.tok) { waiting = true; setTimeout(next, it.gap); } };
         au.onerror = fallback;

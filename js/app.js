@@ -73,7 +73,7 @@
       <p>Đây là lộ trình TOEIC Listening &amp; Reading từ con số 0 đến 990. Trước tiên, trình độ hiện tại của bạn thế nào?</p>
       <button class="btn big" data-act="ob-zero">🌱 Mình mất gốc / gần như chưa biết gì<small class="muted">Vào thẳng Giai đoạn 1 – Nền tảng</small></button>
       <button class="btn big" data-act="ob-test">📝 Mình đã học, muốn làm bài test xếp lớp<small class="muted">30 câu nghe + đọc, khoảng 25 phút</small></button>
-      <p class="small muted" style="margin-top:18px">Phần nghe dùng giọng đọc của trình duyệt. Hãy kiểm tra loa trước:</p>
+      <p class="small muted" style="margin-top:18px">Phần nghe dùng audio giọng Mỹ, Anh, Úc, Canada. Hãy kiểm tra loa / tai nghe trước:</p>
       <button class="btn ghost" data-speak="Hello! Welcome to your TOEIC course.">🔊 Thử loa</button></section>`;
   }
 
@@ -571,6 +571,7 @@
       ${t.kind === 'checkpoint' ? '<li>Đạt từ <b>80%</b> để được gợi ý học tiếp.</li>' : ''}
       ${t.kind === 'placement' ? '<li>Kết quả sẽ xếp (hoặc xếp lại) giai đoạn học của bạn.</li>' : ''}
       ${gate ? `<li>Đây là bài thi chuyển giai đoạn: cần đạt <b>${gate.target}</b> điểm ước lượng.</li>` : ''}
+      <li class="small muted">Trên máy tính: phím <b>A–D</b> chọn đáp án cho câu chưa làm, <b>← →</b> chuyển trang.</li>
       </ul>${t.desc ? `<p>${t.desc}</p>` : ''}
       <button class="btn ghost" data-speak="This is a sound check. Can you hear me clearly?">🔊 Thử loa</button>
       ${resume ? `<a class="btn primary" href="#/run/${id}">▶ Tiếp tục bài đang làm</a>`
@@ -663,9 +664,14 @@
     const pi = EX ? EX.pages.findIndex(p => p.includes(g)) : -1, n = pi >= 0 ? EX.num[pi] : 1;
     return g.qs.map((q, i) => ({ r: 'N', t: 'Question ' + (n + i) + '. ' + strip(q.q).replace(/[“”]/g, '"'), k: T.speech.key('Q', q.q), num: n + i, gap: 900 }));
   }
-  function runAuto() {
+  function runAuto(force) {
     clearAuto();
     const ex = EX, g = ex && ex.pages[ex.idx][0]; if (!g) return;
+    // Chưa phát được audio lần nào (vừa mở đề / tải lại trang): Safari trên iPhone chặn phát tự động → cần 1 lần chạm
+    if (!force && !ex.played[g.id] && !T.speech.unlocked) {
+      const el = $('#autonote'); if (el) el.innerHTML = '🎧 Đeo tai nghe / bật loa rồi bấm để bắt đầu. Sau đó các đoạn nghe tự phát nối tiếp như đề thật.<div style="margin-top:10px"><button class="btn primary" data-act="startlisten">▶ Bắt đầu nghe</button></div>';
+      return;
+    }
     const wait = g.p === 3 || g.p === 4 ? 8 * g.qs.length : 5; // ~8 giây mỗi câu Part 3–4, ~5 giây Part 1–2
     const note = () => $('#autonote');
     const countdown = () => {
@@ -854,7 +860,7 @@
         <label class="row-item sw"><span>🌙 Chế độ tối</span><input type="checkbox" id="dark" ${D.settings.dark ? 'checked' : ''}></label>
         <div class="row-item" style="display:block"><div>🔊 Tốc độ đọc khi luyện: <b id="ratev">${D.settings.rate}×</b> <span class="small muted">(khi thi luôn đọc 1.0× như đề thật)</span></div><input type="range" id="rate" min="0.6" max="1.3" step="0.1" value="${D.settings.rate}">
         <div style="margin:8px 0"><label><input type="checkbox" id="mp3" ${D.settings.voice === 'browser' ? '' : 'checked'}> 🎧 Dùng audio tạo sẵn (giọng Mỹ, Anh, Úc, Canada – khuyên dùng)</label><div class="small muted">Bỏ chọn để dùng giọng đọc của trình duyệt (không cần mạng). Câu chưa có audio luôn dùng giọng trình duyệt.</div></div>
-        <button class="btn sm" data-act="testvoice">Thử giọng trình duyệt</button> <span class="small muted">${T.speech.ok ? T.speech.voices.length + ' giọng tiếng Anh' : 'Trình duyệt không hỗ trợ đọc'}</span></div>
+        <button class="btn sm" data-act="testvoice">Thử giọng hội thoại</button> <span class="small muted">${T.speech.ok ? T.speech.voices.length + ' giọng tiếng Anh' : 'Trình duyệt không hỗ trợ đọc'}</span></div>
       </section>
       <section class="card"><h3>Dữ liệu học tập</h3><p class="small muted">Tiến độ được lưu trên trình duyệt này. Xuất file để sao lưu hoặc chuyển sang máy khác.</p>
         <button class="btn" data-act="export">⬇️ Xuất dữ liệu (JSON)</button> <button class="btn" data-act="copydata">📋 Sao chép dữ liệu</button> <button class="btn" data-act="import">⬆️ Nhập dữ liệu</button>
@@ -1008,7 +1014,8 @@
       const show = () => { const t = $('#datatxt'); t.hidden = false; t.value = txt; t.select(); T.toast('Hãy sao chép đoạn dữ liệu đang được chọn.'); };
       try { navigator.clipboard.writeText(txt).then(() => T.toast('✅ Đã sao chép dữ liệu. Dán vào một file .json để lưu.'), show); } catch (e) { show(); }
     },
-    testvoice() { T.speech.speak([{ r: 'W', t: 'Excuse me, where is the meeting room?' }, { r: 'M', t: "It's on the third floor, next to the elevator." }, { r: 'N', t: 'Thank you for listening.' }]); }
+    testvoice() { T.speech.speak(T.speech.checks.slice(2)); }, // mp3 nếu đang bật, không thì giọng trình duyệt
+    startlisten() { runAuto(true); } // chạm để bắt đầu: iPhone chỉ cho phát audio từ một lần chạm
   };
 
   /* ================= Sự kiện ================= */
@@ -1018,6 +1025,17 @@
     const sc = e.target.closest('[data-scroll]'); if (sc) { const el = document.getElementById(sc.dataset.scroll); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
     const ch = e.target.closest('.ch[data-uid]'); if (ch) { if (!ch.disabled) onChoice(ch); return; }
     const a = e.target.closest('[data-act]'); if (a && ACT[a.dataset.act]) ACT[a.dataset.act](a, e);
+  });
+  // Phím tắt khi thi trên máy tính: A–D (hoặc 1–4) chọn đáp án cho câu đầu tiên chưa làm trong trang, ← → chuyển trang
+  document.addEventListener('keydown', e => {
+    if (!EX || ctx.mode !== 'exam' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+    const k = e.key.toLowerCase(), pos = 'abcd'.indexOf(k) >= 0 ? 'abcd'.indexOf(k) : '1234'.indexOf(k);
+    if (k.length === 1 && pos >= 0) {
+      const q = $$('#app .q[data-uid]').find(x => EX.ans[x.dataset.uid] == null); if (!q) return;
+      const b = q.querySelectorAll('.ch[data-uid]')[pos]; if (b && !b.disabled) { e.preventDefault(); onChoice(b); }
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const b = $(e.key === 'ArrowLeft' ? '[data-act="prev"]' : '[data-act="next"]'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
+    }
   });
   window.addEventListener('beforeunload', e => { if (EX) { e.preventDefault(); e.returnValue = ''; } });
   // Sổ lỗi sai không giữ câu của đề thi / bài kiểm tra (tránh học thuộc đề)

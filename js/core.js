@@ -72,10 +72,19 @@
     if (x._p) return x._p;
     const me = document.querySelector('script[src*="js/core.js"]'), q = me && me.getAttribute('src').indexOf('?') >= 0 ? '?' + me.getAttribute('src').split('?')[1] : '';
     // Tải lỗi giữa chừng rồi thử lại: bỏ qua file đã nạp xong (tránh đăng ký trùng nhóm câu)
+    // Tải song song nhưng chạy đúng thứ tự (async = false); file ghép đề (cuối) chỉ coi là xong khi mọi file trước đều tải được
     x.done = x.done || {};
-    x._p = x.files.reduce((p, f) => p.then(() => x.done[f] ? null : new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = f + q; s.onload = () => { x.done[f] = 1; res(); }; s.onerror = () => rej(new Error('load ' + f)); document.head.appendChild(s);
-    })), Promise.resolve()).then(() => { if (!T.tests[id]) throw new Error('test missing after load'); }, e => { x._p = null; throw e; });
+    const last = x.files[x.files.length - 1];
+    const jobs = x.files.filter(f => !x.done[f]).map(f => new Promise(res => {
+      const s = document.createElement('script'); s.src = f + q; s.async = false;
+      s.onload = () => res({ f, ok: true }); s.onerror = () => res({ f, ok: false }); document.head.appendChild(s);
+    }));
+    x._p = Promise.all(jobs).then(rs => {
+      const bad = rs.filter(r => !r.ok);
+      rs.forEach(r => { if (r.ok && (r.f !== last || !bad.length)) x.done[r.f] = 1; });
+      if (bad.length) { Reflect.deleteProperty(T.tests, id); throw new Error('load ' + bad.map(r => r.f).join(', ')); } // đề thiếu phần → không dùng
+      if (!T.tests[id]) throw new Error('test missing after load');
+    }).catch(e => { x._p = null; throw e; });
     return x._p;
   };
   T.stageLessons = function (sid) {

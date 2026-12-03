@@ -52,6 +52,10 @@ for (const g of Object.values(T.groups)) {
 // Chữ cái lựa chọn (đọc riêng vì thứ tự lựa chọn được xáo) và “Question 32.” cho chế độ thi như thật
 for (const v of letterVoices) for (const L of 'ABCD') clips.set(key('L' + v, L), { v, t: L + '.' });
 for (let n = 1; n <= 100; n++) clips.set(key('QN', String(n)), { v: NARR, t: 'Question ' + n + '.' });
+// Câu thử loa / thử giọng (T.speech.checks trong js/speech.js)
+for (const x of (T.speech && T.speech.checks) || []) add(x.r, x.t, x.r === 'W' ? WOMEN[0] : x.r === 'M' ? MEN[0] : NARR);
+// Phát âm từ vựng (từ đơn, không gồm câu ví dụ): 1 giọng Mỹ cố định, mã = băm("N|" + từ) như app gọi speak([{ r: 'N', t: từ }])
+const VOC = 8; for (const v of Object.values(T.vocab)) add('N', v.w, VOC);
 
 const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const file = (k, v) => path.join(OUT, k + '-' + v + '.mp3');
@@ -89,11 +93,11 @@ async function main() {
   if (process.env.AUDIO_LIMIT) todo.splice(+process.env.AUDIO_LIMIT); // thử nhanh vài đoạn
   console.log('Tổng', clips.size, 'đoạn · cần tạo', todo.length);
   const ttsBy = {};
-  const tts = async v => { if (!ttsBy[v]) { const x = new MsEdgeTTS(); await x.setMetadata(VOICES[v], OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { voiceLocale: VOICES[v].slice(0, 5), wordBoundaryEnabled: true }); ttsBy[v] = x; } return ttsBy[v]; };
-  const one = async (k, c) => {
+  const tts = async (v, w) => { const id = v + ':' + w; if (!ttsBy[id]) { const x = new MsEdgeTTS(); await x.setMetadata(VOICES[v], OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, { voiceLocale: VOICES[v].slice(0, 5), wordBoundaryEnabled: true }); ttsBy[id] = x; } return ttsBy[id]; };
+  const one = async (k, c, w) => {
     for (let tryN = 0; tryN < 4; tryN++) {
       try {
-        const x = await tts(c.v);
+        const x = await tts(c.v, w);
         const { audioStream, metadataStream } = x.toStream(xml(c.t));
         const md = []; if (metadataStream) metadataStream.on('data', d => md.push(d.toString()));
         const buf = await new Promise((ok, no) => { const ch = []; audioStream.on('data', d => ch.push(d)); audioStream.on('close', () => ok(Buffer.concat(ch))); audioStream.on('error', no); });
@@ -102,13 +106,14 @@ async function main() {
         md.join('').split(/(?<=\})\s*(?=\{)/).forEach(j => { try { (JSON.parse(j).Metadata || []).forEach(m => { if (m.Type === 'WordBoundary') words.push(m.Data); }); } catch (e) {} });
         if (!words.length) throw new Error('không có mốc thời gian từ');
         fs.writeFileSync(file(k, c.v), trim(buf, words.sort((p, q) => p.Offset - q.Offset))); return;
-      } catch (e) { delete ttsBy[c.v]; if (tryN === 3) console.log('LỖI', k, c.t.slice(0, 50), e.message); await new Promise(r => setTimeout(r, 1500 * (tryN + 1))); }
+      } catch (e) { delete ttsBy[c.v + ':' + w]; if (tryN === 3) console.log('LỖI', k, c.t.slice(0, 50), e.message); await new Promise(r => setTimeout(r, 1500 * (tryN + 1))); }
     }
   };
-  // Mỗi giọng 1 kết nối, chạy tuần tự trong từng giọng, các giọng song song
+  // Mỗi giọng tối đa 4 kết nối (mỗi kết nối ~150 đoạn), chạy tuần tự trong từng kết nối, các kết nối song song
   const byV = {}; todo.forEach(([k, c]) => (byV[c.v] = byV[c.v] || []).push([k, c]));
+  const lanes = []; Object.values(byV).forEach(list => { const n = Math.min(4, Math.ceil(list.length / 150)); for (let w = 0; w < n; w++) lanes.push([w, list.filter((_, i) => i % n === w)]); });
   let done = 0;
-  await Promise.all(Object.values(byV).map(async list => { for (const [k, c] of list) { await one(k, c); if (++done % 100 === 0) console.log(done + '/' + todo.length); } }));
+  await Promise.all(lanes.map(async ([w, list]) => { for (const [k, c] of list) { await one(k, c, w); if (++done % 200 === 0) console.log(done + '/' + todo.length); } }));
   for (const x of Object.values(ttsBy)) try { x.close(); } catch (e) {}
   // Danh sách mp3 đang có
   const have = [...clips].filter(([k, c]) => fs.existsSync(file(k, c.v))).map(([k, c]) => k + ':' + c.v);
